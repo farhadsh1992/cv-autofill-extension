@@ -26,6 +26,10 @@ async function copyText(text) {
   }
 }
 
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.savedJobSearchResults) renderJobs(changes.savedJobSearchResults.newValue || []);
+});
+
 init();
 
 async function init() {
@@ -120,15 +124,9 @@ searchAgainBtn.addEventListener("click", async () => {
       return;
     }
 
-    const { savedJobSearchResults: existing = [] } = await chrome.storage.local.get("savedJobSearchResults");
-    const existingLinks = new Set(existing.map((j) => j.link).filter(Boolean));
-    const newJobs = (response.jobs || [])
-      .filter((j) => !j.link || !existingLinks.has(j.link))
-      .map((j) => ({ ...j, id: crypto.randomUUID(), foundAt: Date.now() }));
-    const savedJobSearchResults = [...newJobs, ...existing];
-    await chrome.storage.local.set({ savedJobSearchResults, lastJobSearchSupported: response.searchSupported });
-
+    const newJobs = response.jobs;
     jobSearchWarningEl.classList.toggle("hidden", response.searchSupported !== false);
+    const { savedJobSearchResults } = await chrome.storage.local.get("savedJobSearchResults");
     renderJobs(savedJobSearchResults);
     setStatus(newJobs.length ? `Found ${newJobs.length} new job(s).` : "No new jobs found beyond what's already saved.");
   } catch (err) {

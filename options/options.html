@@ -360,6 +360,17 @@
       <hr />
 
       <section>
+        <h2>Automatic job search</h2>
+        <label for="jobSearchesPerDay">Searches per day</label>
+        <select id="jobSearchesPerDay">
+          <option value="0">Off</option>
+          <option value="1" selected>Once a day</option>
+        </select>
+        <p class="muted">Searches run at evenly spaced intervals while the browser is running, using your saved CV and search model. API charges may apply. View <a href="../windows/job-search-results.html" target="_blank">saved jobs</a> without starting another search.</p>
+        <label><input type="checkbox" id="linkedInFirst" /> Check LinkedIn notifications first</label>
+        <button type="button" id="allowLinkedIn" hidden>Allow LinkedIn access</button>
+        <p class="muted">Grant site access and sign in to LinkedIn first. Each search opens notifications in a background tab and sends up to 20 direct job links to your AI provider. Opening notifications may mark them as seen. Searches continue on other sites even if LinkedIn is unavailable.</p>
+        <p class="muted" id="jobSearchStatus" role="status"></p>
         <h2>Preferred websites for job search</h2>
         <p class="muted">
           Sites "Search Jobs" should specifically check, in addition to its own general web search — e.g. a company

@@ -257,7 +257,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg.type === "SEARCH_JOBS") {
-    handleSearchJobs(msg)
+    runJobSearch(msg)
       .then(sendResponse)
       .catch((err) => sendResponse({ error: err.message }));
     return true;
@@ -1514,7 +1514,7 @@ async function handleScoreJobMatchText({ text, cvData }) {
 // search (opt-in, a fallback for questions the saved data can't answer),
 // searching is the entire point of this task, so webSearch is always true
 // here rather than following a stored toggle.
-async function handleSearchJobs({ cvData }) {
+async function handleSearchJobs({ cvData, links }) {
   const { taskProviders = {}, taskModels = {}, jobSearchPreferredSites = [] } = await chrome.storage.local.get([
     "taskProviders",
     "taskModels",
@@ -1524,6 +1524,7 @@ async function handleSearchJobs({ cvData }) {
   const jobSearchPrompt = resolvePrompt(overrides, "jobSearch");
   const preferredSitesBlock = jobSearchPreferredSites.length ? jobSearchPreferredSites.join("\n") : "(none specified)";
   const prompt = `${jobSearchPrompt}
+${links?.length ? "First verify these LinkedIn notification jobs against the same criteria, then always search preferred sites and the wider web even if LinkedIn is inaccessible.\n" + links.join("\n") : ""}
 
 PREFERRED_SITES:
 ${preferredSitesBlock}
@@ -1799,4 +1800,120 @@ function fillSelectionWithAI() {
     .catch((err) => {
       showToast(el, err.message || "Couldn't reach the extension.", true);
     });
+}
+
+// Keep the existing alarm across worker restarts so its next run doesn't drift.
+const jobAlarm = "scheduled-job-search";
+async function configureJobAlarm() {
+  const { jobSearchesPerDay = 1 } = await chrome.storage.local.get("jobSearchesPerDay");
+  const current = await chrome.alarms.get(jobAlarm);
+  if (jobSearchesPerDay === 0) return chrome.alarms.clear(jobAlarm);
+  const count = Number.isInteger(jobSearchesPerDay) && jobSearchesPerDay >= 1 && jobSearchesPerDay <= 24
+    ? jobSearchesPerDay : 1;
+  const periodInMinutes = 1440 / count;
+  if (current?.periodInMinutes !== periodInMinutes) {
+    await chrome.alarms.create(jobAlarm, { periodInMinutes });
+  }
+}
+
+if (chrome.alarms) {
+  chrome.runtime.onInstalled.addListener(configureJobAlarm);
+  chrome.runtime.onStartup.addListener(configureJobAlarm);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.jobSearchesPerDay) configureJobAlarm();
+  });
+  chrome.alarms.onAlarm.addListener(async ({ name }) => {
+    if (name !== jobAlarm) return;
+    const { cvData, jobSearchesPerDay } = await chrome.storage.local.get(["cvData", "jobSearchesPerDay"]);
+    if (!cvData || jobSearchesPerDay === 0) return;
+    try {
+      await runJobSearch({ cvData });
+    } catch (error) {
+      await chrome.storage.local.set({ jobSearchStatus: "Scheduled search failed: " + error.message });
+    }
+  });
+}
+
+// Runs inside the notifications tab. Only send public job URLs back, never
+// notification text, tracking parameters or account details.
+async function collectLinkedInJobs() {
+  const links = new Set();
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    if (!location.pathname.startsWith("/notifications")) break;
+    for (const anchor of document.querySelectorAll("main a[href]")) {
+      const url = new URL(anchor.href, location.href);
+      if (url.origin !== location.origin || !url.pathname.startsWith("/jobs/")) continue;
+      const id = url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d+)\/?$/)?.[1]
+        || url.searchParams.get("currentJobId");
+      if (/^\d+$/.test(id)) links.add("https://www.linkedin.com/jobs/view/" + id + "/");
+    }
+    if (links.size && attempt >= 3) break;
+  }
+  return [...links].slice(0, 20);
+}
+
+async function linkedInJobLinks() {
+  let tab;
+  try {
+    if (!await chrome.permissions.contains({ origins: ["https://www.linkedin.com/*"] })) return null;
+    tab = await chrome.tabs.create({ active: false, url: "https://www.linkedin.com/notifications/" });
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const current = await chrome.tabs.get(tab.id);
+      if (current.status !== "complete") continue;
+      if (!current.url?.startsWith("https://www.linkedin.com/notifications")) return null;
+      const [frame] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id }, func: collectLinkedInJobs,
+      });
+      return frame.result;
+    }
+  } catch {
+    // Sign-in, permission and navigation failures shouldn't block web search.
+  } finally {
+    if (tab) {
+      try {
+        const current = await chrome.tabs.get(tab.id);
+        if (!current.active && current.url?.startsWith("https://www.linkedin.com/")) {
+          await chrome.tabs.remove(tab.id);
+        }
+      } catch { /* Already closed. */ }
+    }
+  }
+  return null;
+}
+
+let pendingJobSearch;
+function runJobSearch(request) {
+  if (!pendingJobSearch) {
+    pendingJobSearch = searchAndSaveJobs(request).finally(() => { pendingJobSearch = null; });
+  }
+  return pendingJobSearch;
+}
+
+function jobLinkKey(link) {
+  return link?.match?.(/^https?:\/\/(?:[\w-]+\.)?linkedin\.com\/jobs\/view\/(?:[^/?#]*-)?(\d+)/i)?.[1] || link;
+}
+
+async function searchAndSaveJobs(request) {
+  const { linkedInFirst = true } = await chrome.storage.local.get("linkedInFirst");
+  const links = linkedInFirst ? await linkedInJobLinks() : null;
+  const { jobs, searchSupported } = await handleSearchJobs({ ...request, links });
+  const { savedJobSearchResults: existing = [] } = await chrome.storage.local.get("savedJobSearchResults");
+  const seen = new Set(existing.map(job => jobLinkKey(job.link)));
+  const priority = new Set((links || []).map(jobLinkKey));
+  const newJobs = jobs.filter(job => {
+    const key = jobLinkKey(job?.link);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).map(job => ({ ...job, id: crypto.randomUUID(), foundAt: Date.now() }));
+  newJobs.sort((a, b) => Number(priority.has(jobLinkKey(b.link))) - Number(priority.has(jobLinkKey(a.link))));
+  const source = !linkedInFirst ? "" : links ? "LinkedIn job links found: " + links.length + ". " : "LinkedIn unavailable. ";
+  await chrome.storage.local.set({
+    savedJobSearchResults: [...newJobs, ...existing],
+    lastJobSearchSupported: searchSupported,
+    jobSearchStatus: new Date().toLocaleString() + " · " + source + "New jobs: " + newJobs.length,
+  });
+  return { jobs: newJobs, searchSupported };
 }

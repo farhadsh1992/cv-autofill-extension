@@ -739,17 +739,7 @@ async function handleSearchJobs() {
       return;
     }
 
-    // Saved jobs persist across searches — a new search adds to the list
-    // (deduped by link) rather than replacing it, so results survive
-    // closing the window or running the search again later. Only removed
-    // when the user clicks Remove in the results window.
-    const { savedJobSearchResults: existing = [] } = await chrome.storage.local.get("savedJobSearchResults");
-    const existingLinks = new Set(existing.map((j) => j.link).filter(Boolean));
-    const newJobs = (response.jobs || [])
-      .filter((j) => !j.link || !existingLinks.has(j.link))
-      .map((j) => ({ ...j, id: crypto.randomUUID(), foundAt: Date.now() }));
-    const savedJobSearchResults = [...newJobs, ...existing];
-    await chrome.storage.local.set({ savedJobSearchResults, lastJobSearchSupported: response.searchSupported });
+    const newJobs = response.jobs;
     // type:"normal" (not "popup") gives this window a real toolbar,
     // including back/forward — a plain "popup" window has no navigation
     // chrome at all, which isn't something a content script can add.

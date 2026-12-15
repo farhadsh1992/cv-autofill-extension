@@ -260,6 +260,16 @@ vector mark (`icon_final_hero.svg` / `icon_final_simple.svg`, still in
    search. Options → AI also has an optional list of preferred
    websites/domains (e.g. a favorite job board or a company's careers page)
    it checks in addition to its own general search.
+
+   **Options → AI → Automatic job search** defaults to once every 24 hours.
+   Choose 1–24 searches per day or Off. Changing the frequency starts a new
+   interval. Background searches require a saved CV, use the configured
+   model, may incur API charges and save matches without opening a window.
+   **Check LinkedIn notifications first** defaults to on. Click **Allow LinkedIn access** to
+   check a signed-in background tab before each manual or scheduled search.
+   Opening notifications may mark them seen. Up to 20 direct job URLs from
+   the loaded notifications go to the model for review. Alerts without
+   individual job links are skipped. Other sites are searched regardless.
 14. **Quick Access** (popup buttons) — a row of small icon-only buttons you
    configure yourself in **Options → Quick Access**: each one either copies a
    saved snippet of text or a link to your clipboard (handy for pasting into

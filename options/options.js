@@ -1412,6 +1412,45 @@ addAddressBtn.addEventListener("click", async () => {
   flash(addressStatus, "Address added.");
 });
 
+// ---- Job search schedule ----
+const dailySearches = document.getElementById("jobSearchesPerDay");
+const linkedInFirst = document.getElementById("linkedInFirst");
+const jobSearchStatus = document.getElementById("jobSearchStatus");
+for (let count = 2; count <= 24; count++) {
+  dailySearches.add(new Option(count + " times a day", String(count)));
+}
+dailySearches.disabled = !chrome.alarms;
+const allowLinkedIn = document.getElementById("allowLinkedIn");
+const linkedInPermission = { origins: ["https://www.linkedin.com/*"] };
+async function loadJobSchedule() {
+  const settings = await chrome.storage.local.get(["jobSearchesPerDay", "linkedInFirst", "jobSearchStatus"]);
+  dailySearches.value = String(settings.jobSearchesPerDay ?? 1);
+  linkedInFirst.checked = settings.linkedInFirst ?? true;
+  allowLinkedIn.hidden = !linkedInFirst.checked || await chrome.permissions.contains(linkedInPermission);
+  jobSearchStatus.textContent = chrome.alarms ? settings.jobSearchStatus || "" : "Scheduling unavailable in this browser.";
+}
+loadJobSchedule();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.jobSearchStatus || changes.jobSearchesPerDay || changes.linkedInFirst)) loadJobSchedule();
+});
+dailySearches.addEventListener("change", () => {
+  chrome.storage.local.set({ jobSearchesPerDay: Number(dailySearches.value) });
+});
+allowLinkedIn.addEventListener("click", saveLinkedInPreference);
+linkedInFirst.addEventListener("change", saveLinkedInPreference);
+async function saveLinkedInPreference() {
+  try {
+    if (linkedInFirst.checked && !await chrome.permissions.request(linkedInPermission)) {
+      throw new Error("LinkedIn access was declined. Other sites are still searched.");
+    }
+    await chrome.storage.local.set({ linkedInFirst: linkedInFirst.checked });
+    await loadJobSchedule();
+  } catch (error) {
+    await loadJobSchedule();
+    jobSearchStatus.textContent = error.message;
+  }
+}
+
 // ---- Job search preferred sites ----
 // A flat array of strings (unlike Addresses/About Me notes above, which are
 // objects with a label+content) — "Search Jobs" reads this straight from
@@ -1638,6 +1677,8 @@ const BACKUP_KEYS = [
   "savedJobs",
   "jobsFileName",
   "jobSearchPreferredSites",
+  "jobSearchesPerDay",
+  "linkedInFirst",
   "savedJobSearchResults",
   "savedConferences",
   "conferencesFileName",
