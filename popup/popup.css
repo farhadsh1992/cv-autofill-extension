@@ -14,6 +14,32 @@
   --textarea-bg: #ffffff;
   --save-job-bg: #2a8f3f;
   --save-job-bg-hover: #23792f;
+  --calendar-btn-bg: #6a3fbf;
+  --calendar-btn-bg-hover: #5a35a3;
+  --review-questions-btn-bg: #2a6fc9;
+  --review-questions-btn-bg-hover: #235da8;
+  /* Same default as #jobSearchBtn's own color (#c93e22), just made
+     theme-able via a CSS var/theme.js like every other configurable button
+     here — jobSearchBtn itself stays a plain inline style, unaffected. */
+  --find-code-btn-bg: #c93e22;
+  --find-code-btn-bg-hover: #a8331c;
+  --match-score-btn-bg: #0e7c7c;
+  --match-score-btn-bg-hover: #0b6363;
+  --ask-btn-bg: #5856d6;
+  --ask-btn-bg-hover: #4644b0;
+
+  /* Text colors — independent of the background colors above. Defaults
+     match each button's existing look exactly (white on a colored
+     background, --fg on the plain/secondary ones) so setting none of these
+     changes anything. */
+  --generate-cover-letter-text: #fff;
+  --generate-cv-text: #fff;
+  --add-info-text: var(--fg);
+  --calendar-btn-text: #fff;
+  --ask-btn-text: #fff;
+  --search-jobs-text: #fff;
+  --save-job-text: #fff;
+  --match-score-text: #fff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,6 +58,16 @@
     --textarea-bg: #2c2c2e;
     --save-job-bg: #32d74b;
     --save-job-bg-hover: #28ad3c;
+    --calendar-btn-bg: #9466e6;
+    --calendar-btn-bg-hover: #7d52cc;
+    --review-questions-btn-bg: #5b9bf0;
+    --review-questions-btn-bg-hover: #4a86d9;
+    --find-code-btn-bg: #f0684a;
+    --find-code-btn-bg-hover: #d9553a;
+    --match-score-btn-bg: #1fb3b3;
+    --match-score-btn-bg-hover: #189494;
+    --ask-btn-bg: #7d7aff;
+    --ask-btn-bg-hover: #6664d9;
   }
 }
 
@@ -84,13 +120,6 @@ h1 {
   font-size: 11px;
 }
 
-.summary {
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 10px;
-  line-height: 1.5;
-}
-
 .row {
   margin: 8px 0;
   display: flex;
@@ -98,8 +127,25 @@ h1 {
   gap: 8px;
 }
 
+/* Used where two buttons must split a row exactly 50/50, unlike the loose
+   auto-width wrapping of the plain .row above (e.g. Ask AI / Search Jobs). */
+.rowSplit {
+  display: flex;
+  gap: 8px;
+}
+
+.rowSplit > button {
+  flex: 1;
+}
+
 section {
   margin-bottom: 12px;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 10px 0;
 }
 
 .fileBtn {
@@ -175,12 +221,99 @@ header button.secondary {
   width: 100%;
 }
 
+#generateBtn {
+  color: var(--generate-cover-letter-text);
+}
+
+#generateCvDocxBtn {
+  color: var(--generate-cv-text);
+}
+
+#addInfoBtn {
+  color: var(--add-info-text);
+}
+
 #saveJobBtn {
   background: var(--save-job-bg);
+  color: var(--save-job-text);
 }
 
 #saveJobBtn:not(:disabled):hover {
   background: var(--save-job-bg-hover);
+}
+
+#addToCalendarBtn {
+  background: var(--calendar-btn-bg);
+  color: var(--calendar-btn-text);
+  border: none;
+}
+
+#reviewQuestionsBtn {
+  background: var(--review-questions-btn-bg);
+  color: #fff;
+  border: none;
+}
+
+#reviewQuestionsBtn:not(:disabled):hover {
+  background: var(--review-questions-btn-bg-hover);
+}
+
+#findCodeBtn {
+  background: var(--find-code-btn-bg);
+  color: #fff;
+  border: none;
+}
+
+#findCodeBtn:not(:disabled):hover {
+  background: var(--find-code-btn-bg-hover);
+}
+
+#matchScoreBtn {
+  background: var(--match-score-btn-bg);
+  color: var(--match-score-text);
+  border: none;
+}
+
+#matchScoreBtn:not(:disabled):hover {
+  background: var(--match-score-btn-bg-hover);
+}
+
+#askBtn {
+  background: var(--ask-btn-bg);
+  color: var(--ask-btn-text);
+  border: none;
+}
+
+#jobSearchBtn {
+  color: var(--search-jobs-text);
+}
+
+#askBtn:not(:disabled):hover {
+  background: var(--ask-btn-bg-hover);
+}
+
+#addToCalendarBtn:not(:disabled):hover {
+  background: var(--calendar-btn-bg-hover);
+}
+
+.quickAccessGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.quickAccessBtn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
 }
 
 .hidden {
@@ -197,3 +330,65 @@ header button.secondary {
 .status.error {
   color: var(--danger);
 }
+
+/* Skill coverage chips shown after generating a cover letter/CV — reused
+   from the same match-scoring the "Match Score" popup button uses. */
+.skillCoverage {
+  margin-top: 10px;
+}
+
+.skillCoverage .skillCoverageHeading {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 8px 0 4px;
+}
+
+.skillCoverage .skillCoverageHeading:first-child {
+  margin-top: 0;
+}
+
+.skillCoverage .chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skillCoverage .chip {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+
+.skillCoverage .chip.matched {
+  background: color-mix(in srgb, var(--success) 15%, transparent);
+  color: var(--success);
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+}
+
+.skillCoverage .chip.missing {
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+body { width: 376px; padding: 18px; background: color-mix(in srgb,var(--panel) 70%,var(--bg)); }
+header { flex-direction: row; align-items:center; justify-content:space-between; margin-bottom:18px }
+.popupLogo { width:32px; height:32px; border-radius:10px }
+h1 { font-size:19px; letter-spacing:-.6px }
+#openOptions { width:auto; padding:7px 12px; font-size:12px }
+.eyebrow { font-size:10px; font-weight:700; letter-spacing:1.6px; color:var(--muted); margin:0 0 9px }
+section { margin-bottom:10px }
+hr { display:none }
+.row { gap:8px; margin-top:8px }
+.row > button { flex:1; min-width:0 }
+body button { border-radius:11px; font-weight:550; min-height:38px; font-size:12px; transition:filter .15s,transform .15s }
+body button:enabled:hover { filter:brightness(1.09); transform:translateY(-1px) }
+#autofillBtn { min-height:48px; font-size:15px; background-image:linear-gradient(120deg,#175bcd,#097e80) }
+#extrasSection,#saveJobSection { background:var(--bg); padding:14px; border:1px solid color-mix(in srgb,var(--border) 60%,transparent); border-radius:16px }
+#extrasSection button.secondary, #saveJobSection button.secondary { background:var(--panel)!important; color:var(--fg); border:1px solid transparent }
+#discoverDesk { width:100%; background:#106b63; color:white }
+#deskStatus:not(:empty) {display:block;margin:8px 0;font-size:12px}

@@ -1,20 +1,29 @@
 {
   "manifest_version": 3,
   "name": "Farhad's CV AutoFill",
-  "version": "0.1.0",
-  "description": "Upload your CV once and auto-fill job application forms using AI. Nothing is ever auto-submitted.",
-  "permissions": ["storage", "activeTab", "scripting", "downloads", "nativeMessaging", "contextMenus"],
+  "version": "0.2.0",
+  "description": "Upload your CV once and auto-fill job application forms using AI. Supported jobs can be submitted after individual approval in T-802.",
+  "permissions": ["storage", "activeTab", "scripting", "downloads", "downloads.open", "identity", "nativeMessaging", "contextMenus"],
   "host_permissions": [
+    "http://127.0.0.1/*",
     "https://api.openai.com/*",
     "https://api.anthropic.com/*",
     "https://api.moonshot.ai/*",
     "https://generativelanguage.googleapis.com/*",
-    "https://api.deepseek.com/*"
+    "https://api.deepseek.com/*",
+    "https://latex.ytotech.com/*",
+    "https://api.apify.com/*",
+    "https://gmail.googleapis.com/*"
   ],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "oauth2": {
+    "client_id": "REPLACE_WITH_YOUR_GOOGLE_CLOUD_OAUTH_CLIENT_ID.apps.googleusercontent.com",
+    "scopes": ["https://www.googleapis.com/auth/gmail.readonly"]
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyvzBeFIM/N1LtwO3eJdVnX3lRFmi9m9QI6EGGxyKKoAo4Z9uahmK4tWwjAnV9422f8ujX97hsHtd8Glzqba2PUAdbtMSky57hV33+WLryfXOAesKku4/YqQF9/eqU9dJjvE/xiki/uXoemHOx+6IvHdP/QYnVRXDJ4ofMF+Fh7JvPWK6LuAyzUkccSlXAgpeNIpZ3sK/11c4KL+e/8IeZJVtiZO8butCApo5C6w2MLeuQyr/xOtREO203Tme77ThKt/Inn0Bf2b5tBxTJR8JsmVkkhEP62haL4V9cCQbKflUlVisHMSZGtuB0Ax3UsTNr8Me4ODJbNN2E3h+YMgx0QIDAQAB",
   "background": {
     "service_worker": "background.js",
-    "scripts": ["background.js"]
+    "scripts": ["shared/desk.js", "shared/blocklist.js", "shared/prompts.js", "shared/models.js", "shared/latex-templates.js", "shared/latex-html.js", "lib/rich-text.js", "lib/docx-writer.js", "lib/calendar.js", "background.js"]
   },
   "action": {
     "default_popup": "popup/popup.html",

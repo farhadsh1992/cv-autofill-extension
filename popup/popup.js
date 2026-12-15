@@ -1,17 +1,23 @@
 const openOptionsBtn = document.getElementById("openOptions");
-const loadedSummaryEl = document.getElementById("loadedSummary");
 const autofillBtn = document.getElementById("autofillBtn");
 const generateBtn = document.getElementById("generateBtn");
-const coverLetterResult = document.getElementById("coverLetterResult");
-const coverLetterOutput = document.getElementById("coverLetterOutput");
-const copyBtn = document.getElementById("copyBtn");
-const downloadPdfBtn = document.getElementById("downloadPdfBtn");
-const downloadCoverLetterDocxBtn = document.getElementById("downloadCoverLetterDocxBtn");
-const insertBtn = document.getElementById("insertBtn");
 const generateCvDocxBtn = document.getElementById("generateCvDocxBtn");
+const cvDocxResult = document.getElementById("cvDocxResult");
+const cvDocxSkillCoverage = document.getElementById("cvDocxSkillCoverage");
+const jobContextPasteBox = document.getElementById("jobContextPasteBox");
+const jobContextPasteInput = document.getElementById("jobContextPasteInput");
+const jobContextPasteContinueBtn = document.getElementById("jobContextPasteContinueBtn");
+const jobContextPasteCancelBtn = document.getElementById("jobContextPasteCancelBtn");
 const addInfoBtn = document.getElementById("addInfoBtn");
+const addToCalendarBtn = document.getElementById("addToCalendarBtn");
 const askBtn = document.getElementById("askBtn");
+const jobSearchBtn = document.getElementById("jobSearchBtn");
 const saveJobBtn = document.getElementById("saveJobBtn");
+const reviewQuestionsBtn = document.getElementById("reviewQuestionsBtn");
+const findCodeBtn = document.getElementById("findCodeBtn");
+const matchScoreBtn = document.getElementById("matchScoreBtn");
+const quickAccessSection = document.getElementById("quickAccessSection");
+const quickAccessGrid = document.getElementById("quickAccessGrid");
 const statusEl = document.getElementById("status");
 
 openOptionsBtn.addEventListener("click", () => chrome.runtime.openOptionsPage());
@@ -31,26 +37,188 @@ function bytesToDataUrl(bytes, mimeType) {
   return `data:${mimeType};base64,${btoa(binary)}`;
 }
 
-init();
-
-async function init() {
-  const { cvData, coverLetterText } = await chrome.storage.local.get(["cvData", "coverLetterText"]);
-  renderSummary(cvData, coverLetterText);
+function safeFileNamePart(name) {
+  return (name || "").trim().replace(/\s+/g, "_").replace(/[^\w-]/g, "");
 }
 
-function renderSummary(cvData, coverLetterText) {
-  const lines = [];
-  if (cvData) {
-    const parts = [cvData.full_name, cvData.email].filter(Boolean);
-    lines.push(`CV: ${parts.length ? parts.join(" · ") : "loaded"}`);
-  } else {
-    lines.push("CV: not loaded — add one in Options");
-  }
-  lines.push(coverLetterText ? "Cover letter: saved" : "Cover letter: none saved (optional)");
-  const summaryText = lines.join("  ·  ");
-  loadedSummaryEl.textContent = summaryText;
-  makeCopyable(loadedSummaryEl, summaryText);
+// Filenames are named after the company being applied to (from the AI's own
+// best-guess "company" field, extracted from the scraped job page) rather
+// than the applicant's own name — falls back to a bare "CV" when the
+// company couldn't be determined, instead of a placeholder.
+function cvFileName(company, ext) {
+  const part = safeFileNamePart(company);
+  return part ? `CV_${part}.${ext}` : `CV.${ext}`;
+}
 
+init();
+
+const ASK_EXTERNAL_LABELS = { chatgpt: "Ask ChatGPT", claude: "Ask Claude" };
+
+async function init() {
+  const {
+    cvData,
+    calendarButtonIconMode,
+    quickAccessButtons,
+    askExternalMode,
+    reviewQuestionsButtonVisible,
+    findCodeButtonVisible,
+    matchScoreButtonVisible,
+  } = await chrome.storage.local.get([
+    "cvData",
+    "calendarButtonIconMode",
+    "quickAccessButtons",
+    "askExternalMode",
+    "reviewQuestionsButtonVisible",
+    "findCodeButtonVisible",
+    "matchScoreButtonVisible",
+  ]);
+  renderSummary(cvData);
+
+  // Defaults to shown — only hidden once the user explicitly turns it off in
+  // Options → Appearance.
+  reviewQuestionsBtn.classList.toggle("hidden", reviewQuestionsButtonVisible === false);
+  findCodeBtn.classList.toggle("hidden", findCodeButtonVisible === false);
+  matchScoreBtn.classList.toggle("hidden", matchScoreButtonVisible === false);
+
+  // Button color itself is applied via a CSS custom property (--calendar-btn-bg,
+  // set by shared/theme.js — same mechanism as --save-job-bg for saveJobBtn),
+  // not here. This only handles the icon-vs-text display mode, which isn't a
+  // color/theme concern.
+  if (calendarButtonIconMode) {
+    addToCalendarBtn.textContent = "📅";
+    addToCalendarBtn.title = "Add to Calendar";
+  }
+
+  const askLabel = ASK_EXTERNAL_LABELS[askExternalMode] || "Ask AI";
+  askBtn.textContent = askLabel;
+
+  renderQuickAccessButtons(quickAccessButtons || []);
+}
+
+// Clipboard write with a manual-select fallback for older/blocked contexts —
+// a Quick Access value has no backing element in the page, so the fallback
+// here creates one, selects it, then removes it.
+async function copyQuickAccessValue(value) {
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const tmp = document.createElement("textarea");
+    tmp.value = value;
+    tmp.style.position = "fixed";
+    tmp.style.opacity = "0";
+    document.body.appendChild(tmp);
+    tmp.select();
+    document.execCommand("copy");
+    document.body.removeChild(tmp);
+  }
+}
+
+// This popup can now also run as its own type:"popup" window (see the
+// "Keep main window open" option in Options → Appearance) — a bare
+// chrome.tabs.create({url}) with no windowId defaults to "the current
+// window", which in that mode means the new tab opens *inside this same
+// popup window* instead of the user's actual browser window. Look up a real
+// type:"normal" window first and target it explicitly. When this is the
+// native action popup (the default, not the "keep open" window), this
+// behaves exactly as a bare chrome.tabs.create would have anyway.
+async function openInNormalWindow(url) {
+  try {
+    const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] });
+    await chrome.tabs.create({ windowId: win.id, url });
+  } catch {
+    chrome.tabs.create({ url }); // no normal window found — fall back to the default target
+  }
+}
+
+// chrome.tabs.create({url:"file://..."}) just VIEWS the file in a browser
+// tab using whatever handling the browser itself has for that file type —
+// fine for a PDF (Chrome has a built-in viewer), but a .docx/.xlsx just
+// downloads or shows raw markup instead of opening in Word/Excel. There's
+// no Chrome extension API to launch an arbitrary existing file path with
+// its OS default app directly, so this downloads it (chrome.downloads.download
+// can read a file:// source the same way chrome.tabs.create above does —
+// needs "Allow access to file URLs" for this extension either way) into a
+// tracked download, then opens THAT download with its default app
+// (chrome.downloads.open) — same mechanism the Gmail sync feature already
+// uses to open its generated Excel tracker. Note this opens a *copy* in the
+// Downloads folder, not the original file in place — edits made there won't
+// save back to the original path.
+async function openLocalFileWithDefaultApp(path) {
+  try {
+    setStatus("Opening with the default application...");
+    const downloadId = await chrome.downloads.download({
+      url: "file://" + encodeURI(path),
+      saveAs: false,
+      conflictAction: "overwrite",
+    });
+    // chrome.downloads.open() is void in some Chrome versions,
+    // promise-returning in others — cover both without assuming either.
+    const maybePromise = chrome.downloads.open(downloadId);
+    if (maybePromise && typeof maybePromise.then === "function") await maybePromise;
+    setStatus("Opened with the default application.");
+  } catch (err) {
+    setStatus(err.message || "Couldn't open that file.", true);
+  }
+}
+
+function renderQuickAccessButtons(buttons) {
+  if (!buttons.length) return;
+
+  quickAccessSection.classList.remove("hidden");
+  quickAccessGrid.innerHTML = "";
+
+  for (const entry of buttons) {
+    const btn = document.createElement("button");
+    btn.className = "quickAccessBtn";
+    btn.style.backgroundColor = entry.color || "#2a8f3f";
+    // entry.icon may be an emoji/short string, or a favicon image URL (set
+    // via Options → Quick Access's brand/website icon pickers) — render
+    // whichever it is.
+    if (/^https?:\/\//i.test(entry.icon || "")) {
+      const img = document.createElement("img");
+      img.src = entry.icon;
+      img.alt = "";
+      img.style.width = "20px";
+      img.style.height = "20px";
+      img.style.objectFit = "contain";
+      btn.appendChild(img);
+    } else {
+      btn.textContent = entry.icon || "";
+    }
+    // Always show something on hover, even if no label was set — the label
+    // if there is one, otherwise the underlying text/link/file path itself.
+    btn.title = entry.label || entry.value || "";
+
+    btn.addEventListener("click", async () => {
+      if (entry.type === "openFile") {
+        if (entry.openWithApp) {
+          await openLocalFileWithDefaultApp(entry.value);
+        } else {
+          openInNormalWindow("file://" + encodeURI(entry.value));
+          setStatus("Opening the file in a new tab...");
+        }
+      } else if (entry.type === "openJobResults") {
+        // type:"normal" (not "popup") — gives this window the full browser
+        // toolbar, including back/forward, same reasoning as the Search
+        // Jobs button in the popup itself.
+        chrome.windows.create({
+          url: chrome.runtime.getURL("windows/job-search-results.html"),
+          type: "normal",
+          width: 700,
+          height: 800,
+          focused: true,
+        });
+      } else {
+        await copyQuickAccessValue(entry.value);
+        setStatus("Copied.");
+      }
+    });
+
+    quickAccessGrid.appendChild(btn);
+  }
+}
+
+function renderSummary(cvData) {
   autofillBtn.disabled = !cvData;
   generateBtn.disabled = !cvData;
   generateCvDocxBtn.disabled = !cvData;
@@ -64,14 +232,11 @@ function setStatus(text, isError = false) {
 
 autofillBtn.addEventListener("click", handleAutofill);
 generateBtn.addEventListener("click", handleGenerateCoverLetter);
-copyBtn.addEventListener("click", handleCopy);
-downloadPdfBtn.addEventListener("click", handleDownloadPdf);
-downloadCoverLetterDocxBtn.addEventListener("click", handleDownloadCoverLetterDocx);
-insertBtn.addEventListener("click", handleInsert);
 generateCvDocxBtn.addEventListener("click", handleGenerateCvDocx);
 addInfoBtn.addEventListener("click", () => {
   chrome.windows.create({ url: chrome.runtime.getURL("windows/add-resource.html"), type: "popup", width: 420, height: 460, focused: true });
 });
+addToCalendarBtn.addEventListener("click", handleAddToCalendar);
 // Computed here (not in background.js) because a service worker has no
 // `window`/`screen` object — this popup page does, since it's a real
 // document. Reflects whichever display the popup itself opened on.
@@ -96,12 +261,84 @@ function askWindowBounds(position) {
   }
 }
 
+const ASK_EXTERNAL_URLS = { chatgpt: "https://chatgpt.com", claude: "https://claude.ai/new" };
+
+// A "tasks" companion window stuck to the left of the ChatGPT/Claude window,
+// the pair centered on screen together — chatgpt.com/claude.ai can't be
+// modified from here (no content script, no new permission), so this is the
+// closest equivalent to having saved tasks available while you're in that
+// chat: a small window of its own, positioned alongside. gap is 0 so the two
+// windows sit flush against each other, reading as one connected panel;
+// background.js closes the other one automatically when either is closed,
+// so in practice there's one close button for the pair.
+function pairedExternalWindowBounds() {
+  const mainWidth = 900;
+  const mainHeight = 700;
+  const tasksWidth = 300;
+  const gap = 0;
+  const availW = window.screen.availWidth;
+  const availH = window.screen.availHeight;
+
+  const totalWidth = tasksWidth + gap + mainWidth;
+  const left = Math.max(0, Math.round((availW - totalWidth) / 2));
+  const top = Math.max(0, Math.round((availH - mainHeight) / 2));
+
+  return {
+    tasks: { left, top, width: tasksWidth, height: mainHeight },
+    main: { left: left + tasksWidth + gap, top, width: mainWidth, height: mainHeight },
+  };
+}
+
 askBtn.addEventListener("click", async () => {
-  const { askWindowPosition = "center" } = await chrome.storage.local.get("askWindowPosition");
+  const { askWindowPosition = "center", askExternalMode } = await chrome.storage.local.get(["askWindowPosition", "askExternalMode"]);
+  const externalUrl = ASK_EXTERNAL_URLS[askExternalMode];
+
+  if (externalUrl) {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+    // Fetched and cleaned via Apify (background.js's fetchPageTextViaApify),
+    // same as Find Questions/Find Code — not read directly out of the tab.
+    // See Options → AI → Apify.
+    let pendingPageCopyText = "";
+    if (tab && tab.url) {
+      setStatus("Fetching and preparing a clean page copy via Apify...");
+      try {
+        const response = await chrome.runtime.sendMessage({ type: "CLEAN_PAGE_COPY", url: tab.url });
+        if (response && !response.error && response.summary) {
+          pendingPageCopyText = response.summary;
+          setStatus("");
+        } else if (response && response.error) {
+          // Left visible rather than cleared — see the same "don't
+          // overwrite the real error" fix in handleReviewQuestions.
+          setStatus(response.error, true);
+        }
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+    await chrome.storage.local.set({ pendingPageCopyText });
+
+    const { main, tasks } = pairedExternalWindowBounds();
+    const tasksWindow = await chrome.windows.create({
+      url: chrome.runtime.getURL("windows/ask-tasks.html"),
+      type: "popup",
+      ...tasks,
+    });
+    const mainWindow = await chrome.windows.create({ url: externalUrl, type: "popup", focused: true, ...main });
+    // Lets background.js close the other window automatically when either
+    // one is closed (see its chrome.windows.onRemoved listener).
+    await chrome.storage.local.set({ askWindowPair: { mainId: mainWindow.id, tasksId: tasksWindow.id } });
+    return;
+  }
+
   const bounds = askWindowBounds(askWindowPosition);
   chrome.windows.create({ url: chrome.runtime.getURL("windows/ask.html"), type: "popup", focused: true, ...bounds });
 });
 saveJobBtn.addEventListener("click", handleSaveJob);
+jobSearchBtn.addEventListener("click", handleSearchJobs);
+reviewQuestionsBtn.addEventListener("click", handleReviewQuestions);
+findCodeBtn.addEventListener("click", handleFindCode);
+matchScoreBtn.addEventListener("click", handleMatchScore);
 
 async function handleAutofill() {
   autofillBtn.disabled = true;
@@ -125,7 +362,14 @@ async function handleAutofill() {
     }
 
     setStatus(`Found ${fields.length} field(s). Asking AI to match them to your CV...`);
-    const response = await chrome.runtime.sendMessage({ type: "MAP_FIELDS", fields, cvData });
+    const response = await warnIfSlow(
+      chrome.runtime.sendMessage({ type: "MAP_FIELDS", fields, cvData }),
+      () =>
+        setStatus(
+          "Still matching fields after 4 minutes — if this doesn't finish, check your API key/provider setup in Options → AI Providers.",
+          true
+        )
+    );
     if (response.error) throw new Error(response.error);
 
     const fieldByIndex = new Map(fields.map((f) => [f.index, f]));
@@ -156,10 +400,150 @@ async function handleAutofill() {
   }
 }
 
+const MIN_JOB_CONTEXT_LENGTH = 40;
+
+// Resolves with the pasted text (trimmed), or null if the user cancels.
+function promptForJobContext() {
+  return new Promise((resolve) => {
+    jobContextPasteInput.value = "";
+    jobContextPasteBox.classList.remove("hidden");
+    function cleanup() {
+      jobContextPasteBox.classList.add("hidden");
+      jobContextPasteContinueBtn.removeEventListener("click", onContinue);
+      jobContextPasteCancelBtn.removeEventListener("click", onCancel);
+    }
+    function onContinue() {
+      const text = jobContextPasteInput.value.trim();
+      cleanup();
+      resolve(text || null);
+    }
+    function onCancel() {
+      cleanup();
+      resolve(null);
+    }
+    jobContextPasteContinueBtn.addEventListener("click", onContinue);
+    jobContextPasteCancelBtn.addEventListener("click", onCancel);
+  });
+}
+
+// Fetches this page's job-posting text via Apify (background.js's
+// fetchPageTextViaApify) — same extraction as Match Score/Find Questions/
+// Find Code, replacing the old local document.body.innerText scrape here.
+// If extraction comes up empty or too short (blocked page, login wall,
+// heavy client-side rendering, etc.), shows a paste box so the user can
+// supply the text themselves instead of silently generating from
+// near-nothing. Returns null if the user cancels that prompt.
+async function getJobContext(tab) {
+  let text = "";
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "FETCH_PAGE_TEXT", url: tab.url });
+    if (response && !response.error) text = response.text || "";
+  } catch {
+    // Apify token missing/network error, etc. — fall through to the paste prompt.
+  }
+  if (text.trim().length >= MIN_JOB_CONTEXT_LENGTH) return text.slice(0, 6000);
+
+  setStatus("Couldn't automatically read this page — paste the job posting's text below.", true);
+  const pasted = await promptForJobContext();
+  if (pasted == null) {
+    setStatus("Cancelled.");
+    return null;
+  }
+  return pasted.slice(0, 6000);
+}
+
+// Shows which tools/skills the job asks for are backed up by the
+// applicant's real CV data (green, "matched") versus not shown anywhere in
+// it (red, "missing") — reuses the exact same scoring the "Match Score"
+// popup button runs (SCORE_JOB_MATCH_TEXT), just fed the jobContext already
+// fetched for this generation instead of fetching the page again. Renders
+// straight into `container`; silently does nothing on failure (a missing
+// breakdown isn't worth blocking or cluttering the status line over, since
+// the cover letter/CV itself already generated fine).
+async function renderSkillCoverage(container, cvData, jobContext) {
+  if (!jobContext) return;
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "SCORE_JOB_MATCH_TEXT", text: jobContext, cvData });
+    if (!response || response.error || response.found === false) return;
+
+    const matched = response.matchedSkills || [];
+    const missing = response.missingSkills || [];
+    if (!matched.length && !missing.length) return;
+
+    container.innerHTML = "";
+    const buildRow = (heading, items, className) => {
+      const h = document.createElement("p");
+      h.className = "skillCoverageHeading";
+      h.textContent = heading;
+      container.appendChild(h);
+      const row = document.createElement("div");
+      row.className = "chipRow";
+      for (const item of items) {
+        const chip = document.createElement("span");
+        chip.className = `chip ${className}`;
+        chip.textContent = item;
+        row.appendChild(chip);
+      }
+      container.appendChild(row);
+    };
+    if (matched.length) buildRow("Covered in your CV", matched, "matched");
+    if (missing.length) buildRow("Not shown in your CV", missing, "missing");
+    container.classList.remove("hidden");
+  } catch {
+    // Best-effort only — see comment above.
+  }
+}
+
+// Bare "try to auto-extract" step, with no paste fallback of its own —
+// unlike getJobContext above (still used by Generate CV), which also shows
+// this popup's own inline paste box on failure. handleGenerateCoverLetter
+// below deliberately never falls back to that box: it only works while this
+// action popup stays open and focused, but a real action popup closes the
+// instant it loses focus — exactly what happens the moment the user
+// switches to the job's own tab to go copy its text, silently killing the
+// whole in-progress request. So this always hands off to background.js
+// instead (PREPARE_COVER_LETTER), which opens a real window that doesn't
+// have that problem, regardless of whether extraction here succeeded.
+async function fetchPageTextOrNull(tab) {
+  let text = "";
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "FETCH_PAGE_TEXT", url: tab.url });
+    if (response && !response.error) text = response.text || "";
+  } catch {
+    // fall through — null return signals the caller to hand off to the paste-fallback flow
+  }
+  return text.trim().length >= MIN_JOB_CONTEXT_LENGTH ? text.slice(0, 6000) : null;
+}
+
+const SLOW_GENERATION_WARNING_MS = 4 * 60 * 1000;
+
+// Doesn't touch or abort `promise` itself — the AI call it's wrapping might
+// still finish fine — this just surfaces a hint if it's taking unusually
+// long, since a hung request with no other feedback (stuck on "Writing a
+// tailored cover letter...") looks identical to "generate cover letter does
+// not work" whether the actual cause is a slow provider or a broken/missing
+// API key.
+function warnIfSlow(promise, onSlow) {
+  const timer = setTimeout(onSlow, SLOW_GENERATION_WARNING_MS);
+  return promise.finally(() => clearTimeout(timer));
+}
+
+// Always hands off to background.js after (at most) one auto-extraction
+// attempt — never generates directly from here anymore. This action popup
+// closes the instant it loses focus (a real action popup, not a window —
+// see openPopupAsWindow), which would silently kill an in-progress request
+// the moment the user does anything that takes focus away, e.g. switching
+// tabs, or the review window below itself taking focus. background.js's
+// windows/job-context-paste.html window (opened by PREPARE_COVER_LETTER,
+// see handlePrepareCoverLetter in background.js — same flow that used to be
+// paste-fallback-only, now always used) shows the extracted job text either
+// way — pre-filled and editable if extraction found something, empty with a
+// "paste it yourself" prompt if it didn't — plus a field for any extra info
+// to fold into the letter, and only starts generating once the user clicks
+// Generate there. That entire rest of the flow (generation, opening the
+// result window) then runs independently of this popup too.
 async function handleGenerateCoverLetter() {
   generateBtn.disabled = true;
-  coverLetterResult.classList.add("hidden");
-  insertBtn.classList.add("hidden");
   try {
     const { cvData, coverLetterText } = await chrome.storage.local.get(["cvData", "coverLetterText"]);
     if (!cvData) {
@@ -167,36 +551,25 @@ async function handleGenerateCoverLetter() {
       return;
     }
 
-    setStatus("Reading this page for job context...");
+    setStatus("Fetching this page via Apify for job context...");
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const [{ result: scraped }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: scrapeJobContextInPage,
-    });
-    const jobContext = [scraped.title, scraped.metaDesc, scraped.bodyText].filter(Boolean).join("\n\n").slice(0, 6000);
+    const jobContext = await fetchPageTextOrNull(tab);
 
-    setStatus("Writing a tailored cover letter...");
-    const response = await chrome.runtime.sendMessage({
-      type: "GENERATE_COVER_LETTER",
+    const { coverLetterFormat } = await chrome.storage.local.get("coverLetterFormat");
+    chrome.runtime.sendMessage({
+      type: "PREPARE_COVER_LETTER",
+      jobContext: jobContext || "",
+      extractionFailed: jobContext == null,
       cvData,
       coverLetterText,
-      jobContext,
+      coverLetterFormat,
     });
-    if (response.error) throw new Error(response.error);
-
-    coverLetterOutput.value = response.coverLetter;
-    coverLetterResult.classList.remove("hidden");
-
-    const [{ result: fieldMatch }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: findCoverLetterFieldInPage,
-    });
-    if (fieldMatch.found) {
-      insertBtn.textContent = `Insert into "${fieldMatch.label}"`;
-      insertBtn.classList.remove("hidden");
-    }
-
-    setStatus("Draft ready — review and edit before using it.");
+    // Intentionally not awaited above — see the doc comment above.
+    setStatus(
+      jobContext == null
+        ? "Couldn't automatically read this page — opening a window for you to add the job info yourself."
+        : "Opening a window to review the job info before generating..."
+    );
   } catch (err) {
     setStatus(err.message, true);
   } finally {
@@ -204,71 +577,10 @@ async function handleGenerateCoverLetter() {
   }
 }
 
-async function handleCopy() {
-  try {
-    await navigator.clipboard.writeText(coverLetterOutput.value);
-    setStatus("Copied to clipboard.");
-  } catch {
-    coverLetterOutput.select();
-    document.execCommand("copy");
-    setStatus("Copied to clipboard.");
-  }
-}
-
-async function handleInsert() {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const [{ result: ok }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: insertCoverLetterInPage,
-      args: [coverLetterOutput.value],
-    });
-    setStatus(ok ? "Inserted into the page. Review before submitting." : "Couldn't find that field anymore — copy/paste instead.", !ok);
-  } catch (err) {
-    setStatus(err.message, true);
-  }
-}
-
-async function handleDownloadPdf() {
-  try {
-    const { cvData } = await chrome.storage.local.get("cvData");
-    const bytes = generateCoverLetterPdf(coverLetterOutput.value);
-    const url = bytesToDataUrl(bytes, "application/pdf");
-
-    const namePart = (cvData && cvData.full_name ? cvData.full_name : "cover-letter")
-      .trim()
-      .replace(/\s+/g, "_")
-      .replace(/[^\w-]/g, "");
-    const filename = `${namePart || "cover-letter"}_Cover_Letter.pdf`;
-
-    await chrome.downloads.download({ url, filename, saveAs: true });
-    setStatus("Cover letter downloaded as PDF.");
-  } catch (err) {
-    setStatus(err.message, true);
-  }
-}
-
-async function handleDownloadCoverLetterDocx() {
-  try {
-    const { cvData } = await chrome.storage.local.get("cvData");
-    const bytes = generateCoverLetterDocx(coverLetterOutput.value);
-    const url = bytesToDataUrl(bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-
-    const namePart = (cvData && cvData.full_name ? cvData.full_name : "cover-letter")
-      .trim()
-      .replace(/\s+/g, "_")
-      .replace(/[^\w-]/g, "");
-    const filename = `${namePart || "cover-letter"}_Cover_Letter.docx`;
-
-    await chrome.downloads.download({ url, filename, saveAs: true });
-    setStatus("Cover letter downloaded as a Word document.");
-  } catch (err) {
-    setStatus(err.message, true);
-  }
-}
-
 async function handleGenerateCvDocx() {
   generateCvDocxBtn.disabled = true;
+  cvDocxResult.classList.add("hidden");
+  cvDocxSkillCoverage.classList.add("hidden");
   try {
     const { cvData, cvStyle } = await chrome.storage.local.get(["cvData", "cvStyle"]);
     if (!cvData) {
@@ -276,29 +588,55 @@ async function handleGenerateCvDocx() {
       return;
     }
 
-    setStatus("Reading this page for job context...");
+    setStatus("Fetching this page via Apify for job context...");
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const [{ result: scraped }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: scrapeJobContextInPage,
-    });
-    const jobContext = [scraped.title, scraped.metaDesc, scraped.bodyText].filter(Boolean).join("\n\n").slice(0, 6000);
+    const jobContext = await getJobContext(tab);
+    if (jobContext == null) return;
 
     setStatus("Tailoring your CV for this job...");
+
+    const { cvFormat } = await chrome.storage.local.get("cvFormat");
+    if (cvFormat === "latex") {
+      const latexResponse = await chrome.runtime.sendMessage({ type: "GENERATE_LATEX_CV", cvData, jobContext });
+      if (latexResponse.error) throw new Error(latexResponse.error);
+      await chrome.storage.local.set({
+        pendingLatexResult: { type: "cv", ...latexResponse, generatedAt: Date.now() },
+      });
+      chrome.windows.create({ url: chrome.runtime.getURL("windows/latex-result.html"), type: "popup", width: 1400, height: 850, focused: true });
+      setStatus("Tailored CV ready — opened in a new window.");
+      return;
+    }
+
     const response = await chrome.runtime.sendMessage({ type: "GENERATE_CV_DOCX", cvData, jobContext });
     if (response.error) throw new Error(response.error);
 
-    const bytes = generateCvDocx(response.tailoredCv, cvStyle);
-    const url = bytesToDataUrl(bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    const { openGenerateInWindow } = await chrome.storage.local.get("openGenerateInWindow");
+    if (openGenerateInWindow) {
+      await chrome.storage.local.set({
+        pendingGenerateResult: {
+          type: "cv",
+          tailoredCv: response.tailoredCv,
+          company: response.company,
+          jobContext,
+          cvStyle,
+          generatedAt: Date.now(),
+        },
+      });
+      // Wider than the other windows/*.html popups — this one shows the
+      // editor and a live PDF preview side by side (see generate-result.html).
+      chrome.windows.create({ url: chrome.runtime.getURL("windows/generate-result.html"), type: "popup", width: 1400, height: 850, focused: true });
+      setStatus("Tailored CV ready — opened in a new window.");
+      return;
+    }
 
-    const namePart = (response.tailoredCv && response.tailoredCv.full_name ? response.tailoredCv.full_name : "CV")
-      .trim()
-      .replace(/\s+/g, "_")
-      .replace(/[^\w-]/g, "");
-    const filename = `${namePart || "CV"}_Tailored_CV.docx`;
+    const bytes = generateStyledCvDocx(cvJsonToStyledCvView(response.tailoredCv, cvStyle));
+    const url = bytesToDataUrl(bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    const filename = cvFileName(response.company, "docx");
 
     await chrome.downloads.download({ url, filename, saveAs: true });
     setStatus("Tailored CV downloaded as a Word document. Review it before sending.");
+    cvDocxResult.classList.remove("hidden");
+    renderSkillCoverage(cvDocxSkillCoverage, cvData, jobContext);
   } catch (err) {
     setStatus(err.message, true);
   } finally {
@@ -334,6 +672,211 @@ async function handleSaveJob() {
     setStatus(err.message, true);
   } finally {
     saveJobBtn.disabled = false;
+  }
+}
+
+// Scrapes whatever page is currently open — a job posting, an email, or
+// anything else — exactly like handleSaveJob does, and asks the AI to find
+// a single dated event in it. The user reviews/edits the result and adds it
+// to Google or Apple Calendar from the small window this opens.
+async function handleAddToCalendar() {
+  addToCalendarBtn.disabled = true;
+  let event = null;
+  let failureReason = "";
+  try {
+    setStatus("Reading this page for an event...");
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const [{ result: scraped }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: scrapeJobContextInPage,
+    });
+    const pageContext = [scraped.title, scraped.metaDesc, scraped.bodyText].filter(Boolean).join("\n\n").slice(0, 6000);
+
+    setStatus("Asking AI to find an event on this page...");
+    const response = await chrome.runtime.sendMessage({ type: "EXTRACT_EVENT", pageContext });
+    if (response.error) failureReason = response.error;
+    else if (!response.event || response.event.found === false) failureReason = "No event with a date was found on this page.";
+    else event = response.event;
+  } catch (err) {
+    failureReason = err.message;
+  }
+
+  // Either way the window opens: with the extracted event pre-filled, or —
+  // if anything in reading/extracting failed — empty, with a paste box so
+  // the text (or the details themselves) can be supplied by hand instead of
+  // the button just flashing an error in this small popup.
+  try {
+    await chrome.storage.local.set({ pendingCalendarEvent: event || { extractionFailed: true, failureReason } });
+    chrome.windows.create({ url: chrome.runtime.getURL("windows/add-calendar-event.html"), type: "popup", width: 420, height: 680, focused: true });
+    setStatus(
+      event ? "Event found — opened in a new window." : "Couldn't read an event automatically — opened a window so you can paste it yourself.",
+      !event
+    );
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    addToCalendarBtn.disabled = false;
+  }
+}
+
+// Asks the AI (with its native web-search tool forced on in background.js)
+// to find current job postings matching the saved CV. No page scraping here
+// — unlike Save this job/Add to Calendar, this doesn't depend on which page
+// is open at all.
+async function handleSearchJobs() {
+  const { cvData } = await chrome.storage.local.get("cvData");
+  if (!cvData) {
+    setStatus("Upload your CV first.", true);
+    return;
+  }
+
+  jobSearchBtn.disabled = true;
+  try {
+    setStatus("Searching for matching jobs — this can take a little while...");
+    const response = await chrome.runtime.sendMessage({ type: "SEARCH_JOBS", cvData });
+    if (response.error) {
+      setStatus(response.error, true);
+      return;
+    }
+
+    // Saved jobs persist across searches — a new search adds to the list
+    // (deduped by link) rather than replacing it, so results survive
+    // closing the window or running the search again later. Only removed
+    // when the user clicks Remove in the results window.
+    const { savedJobSearchResults: existing = [] } = await chrome.storage.local.get("savedJobSearchResults");
+    const existingLinks = new Set(existing.map((j) => j.link).filter(Boolean));
+    const newJobs = (response.jobs || [])
+      .filter((j) => !j.link || !existingLinks.has(j.link))
+      .map((j) => ({ ...j, id: crypto.randomUUID(), foundAt: Date.now() }));
+    const savedJobSearchResults = [...newJobs, ...existing];
+    await chrome.storage.local.set({ savedJobSearchResults, lastJobSearchSupported: response.searchSupported });
+    // type:"normal" (not "popup") gives this window a real toolbar,
+    // including back/forward — a plain "popup" window has no navigation
+    // chrome at all, which isn't something a content script can add.
+    chrome.windows.create({ url: chrome.runtime.getURL("windows/job-search-results.html"), type: "normal", width: 700, height: 800, focused: true });
+    setStatus(
+      newJobs.length
+        ? `Found ${newJobs.length} new job(s) — added to your saved list.`
+        : "No new jobs found beyond what's already saved."
+    );
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    jobSearchBtn.disabled = false;
+  }
+}
+
+// Scans this page for open-ended questions, then opens
+// windows/page-questions.html to list them — Remove or have the AI Answer
+// each one from there (answering is a per-question action, done in that
+// window, not here). Both finding the questions and answering them go
+// through the AI (REVIEW_PAGE_QUESTIONS / ANSWER_PAGE_QUESTION in
+// background.js) — general/technical questions (not just ones about the
+// applicant personally) are answered from the model's own knowledge.
+async function handleReviewQuestions() {
+  reviewQuestionsBtn.disabled = true;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.url) {
+      setStatus("Couldn't find this page's URL.", true);
+      return;
+    }
+
+    // Fetched and cleaned via Apify (background.js's fetchPageTextViaApify),
+    // not read directly out of the tab — see Options → AI → Apify.
+    setStatus("Fetching and reading this page via Apify...");
+    const response = await chrome.runtime.sendMessage({ type: "REVIEW_PAGE_QUESTIONS", url: tab.url });
+    if (response.error) {
+      setStatus(response.error, true);
+      return;
+    }
+
+    await chrome.storage.local.set({
+      pendingPageQuestions: (response.questions || []).map((text) => ({ id: crypto.randomUUID(), text })),
+    });
+    chrome.windows.create({ url: chrome.runtime.getURL("windows/page-questions.html"), type: "popup", width: 480, height: 700, focused: true });
+    setStatus(
+      response.questions && response.questions.length
+        ? `Found ${response.questions.length} question(s).`
+        : `No questions found (${response.scannedChars || 0} character(s) scanned).`
+    );
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    reviewQuestionsBtn.disabled = false;
+  }
+}
+
+// Same Apify-extraction pattern as handleReviewQuestions above, looking for
+// Python code defining a "basic_processor" function instead of questions.
+async function handleFindCode() {
+  findCodeBtn.disabled = true;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.url) {
+      setStatus("Couldn't find this page's URL.", true);
+      return;
+    }
+
+    setStatus("Fetching and reading this page via Apify...");
+    const response = await chrome.runtime.sendMessage({ type: "FIND_BASIC_PROCESSOR_CODE", url: tab.url });
+    if (response.error) {
+      setStatus(response.error, true);
+      return;
+    }
+
+    await chrome.storage.local.set({
+      pendingCodeSnippets: (response.snippets || []).map((code) => ({ id: crypto.randomUUID(), code })),
+    });
+    chrome.windows.create({ url: chrome.runtime.getURL("windows/code-finder.html"), type: "popup", width: 700, height: 800, focused: true });
+    setStatus(
+      response.snippets && response.snippets.length
+        ? `Found ${response.snippets.length} snippet(s).`
+        : `No basic_processor code found (${response.scannedChars || 0} character(s) scanned).`
+    );
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    findCodeBtn.disabled = false;
+  }
+}
+
+// Same Apify-extraction pattern as handleReviewQuestions/handleFindCode
+// above, plus the applicant's saved cvData — the AI scores how well this
+// page's job posting fits it, listing matched vs. missing skills.
+async function handleMatchScore() {
+  matchScoreBtn.disabled = true;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.url) {
+      setStatus("Couldn't find this page's URL.", true);
+      return;
+    }
+    const { cvData } = await chrome.storage.local.get("cvData");
+    if (!cvData) {
+      setStatus("Upload your CV first (Options → Info).", true);
+      return;
+    }
+
+    setStatus("Fetching this page via Apify and scoring it against your CV...");
+    const response = await chrome.runtime.sendMessage({ type: "SCORE_JOB_MATCH", url: tab.url, cvData });
+    if (response.error) {
+      setStatus(response.error, true);
+      return;
+    }
+
+    // lastMatchedJobUrl lets the Match Score window's "Check this page" and
+    // "Compare with a different CV" re-run against this same job without
+    // needing to look up "the active tab" from inside that standalone
+    // window — chrome.windows.getLastFocused({populate:true}) has turned
+    // out to throw natively on some browsers there (see job-match.js).
+    await chrome.storage.local.set({ pendingJobMatch: response, lastMatchedJobUrl: tab.url });
+    chrome.windows.create({ url: chrome.runtime.getURL("windows/job-match.html"), type: "popup", width: 480, height: 640, focused: true });
+    setStatus(`Score: ${response.score}/100.`);
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    matchScoreBtn.disabled = false;
   }
 }
 
@@ -439,61 +982,14 @@ function scrapeJobContextInPage() {
   return { title, metaDesc, bodyText };
 }
 
-function findCoverLetterFieldInPage() {
-  const KEY_RE = /(cover letter|motivation letter|letter of interest|why (do you want|are you interested)|additional information)/i;
 
-  function isVisible(el) {
-    const rect = el.getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) return false;
-    const style = window.getComputedStyle(el);
-    return style.display !== "none" && style.visibility !== "hidden";
-  }
-
-  function labelFor(el) {
-    if (el.labels && el.labels.length) {
-      return Array.from(el.labels)
-        .map((l) => l.innerText)
-        .join(" ")
-        .trim();
-    }
-    const aria = el.getAttribute("aria-label");
-    if (aria) return aria.trim();
-    const closestLabel = el.closest("label");
-    if (closestLabel) return closestLabel.innerText.trim();
-    const container = el.closest("div, fieldset, li, tr, p");
-    if (container) {
-      const labelEl = container.querySelector("label, legend, .label");
-      if (labelEl && labelEl !== el) return labelEl.innerText.trim();
-    }
-    return el.placeholder || el.name || el.id || "";
-  }
-
-  const candidates = Array.from(document.querySelectorAll("textarea")).filter(
-    (el) => !el.disabled && !el.readOnly && isVisible(el)
-  );
-
-  for (const el of candidates) {
-    const label = labelFor(el);
-    if (KEY_RE.test(label)) {
-      el.setAttribute("data-cv-autofill-coverletter", "1");
-      return { found: true, label: label.slice(0, 60) };
-    }
-  }
-  return { found: false };
-}
-
-function insertCoverLetterInPage(text) {
-  const el = document.querySelector('[data-cv-autofill-coverletter="1"]');
-  if (!el) return false;
-  const proto = Object.getPrototypeOf(el);
-  const desc = Object.getOwnPropertyDescriptor(proto, "value");
-  if (desc && desc.set) {
-    desc.set.call(el, text);
-  } else {
-    el.value = text;
-  }
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.dispatchEvent(new Event("change", { bubbles: true }));
-  el.dispatchEvent(new Event("blur", { bubbles: true }));
-  return true;
-}
+document.getElementById("discoverDesk").onclick = async function () {
+  const output = document.getElementById("deskStatus");
+  this.disabled = true;
+  output.textContent = "Searching job boards…";
+  try {
+    const n = await careerRequest("discover");
+    output.textContent = n + " new matches · Review in T-802 → Jobs";
+  } catch (e) { output.textContent = e.message; }
+  finally { this.disabled = false; }
+};

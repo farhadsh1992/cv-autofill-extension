@@ -43,3 +43,7 @@ const MODEL_CATALOG = {
   // only option offered to avoid guessing wrong model names into the picker.
   openaiCode: [{ value: "default", label: "Default (whatever the CLI picks)" }],
 };
+
+MODEL_CATALOG.claudeSecond = MODEL_CATALOG.claudeCode;
+MODEL_CATALOG.ollama = [{value:"default",label:"Selected local model"}];
+MODEL_CATALOG.apple = [{value:"default",label:"On-device model"}];

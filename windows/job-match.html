@@ -1,0 +1,236 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Job match score</title>
+    <link rel="stylesheet" href="windows.css" />
+    <style>
+      .scoreCard {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 10px;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+      .scoreBadge {
+        flex: 0 0 auto;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: 700;
+        color: #fff;
+      }
+      .scoreInfo {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .scoreJobTitle {
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+      .scoreSalary {
+        margin: 0 0 6px;
+        font-size: 12px;
+        color: var(--success);
+      }
+      .scoreSalary.unknown {
+        color: var(--muted);
+        font-style: italic;
+      }
+      .scoreSummary {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .skillsSection {
+        margin-top: 14px;
+      }
+      .skillsHeading {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin: 0 0 6px;
+      }
+      .chipRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chip {
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        line-height: 1.3;
+      }
+      .chip.matched {
+        background: color-mix(in srgb, var(--success) 15%, transparent);
+        color: var(--success);
+        border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .chip.missing {
+        background: color-mix(in srgb, var(--danger) 15%, transparent);
+        color: var(--danger);
+        border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+      }
+      .chip.keyword {
+        background: color-mix(in srgb, var(--accent) 15%, transparent);
+        color: var(--accent);
+        border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      }
+      #matchEmpty {
+        margin-top: 16px;
+      }
+      #pasteBox {
+        margin-top: 14px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+      #pasteBox p {
+        margin: 0 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #pasteTextarea {
+        box-sizing: border-box;
+        width: 100%;
+        height: 140px;
+        padding: 8px;
+        font-family: inherit;
+        font-size: 12px;
+        resize: vertical;
+      }
+      #compareSection {
+        margin-top: 22px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+      #compareSection h2 {
+        font-size: 14px;
+        margin: 0 0 4px;
+      }
+      .scoreDelta {
+        font-size: 12px;
+        font-weight: 600;
+        margin-left: 6px;
+      }
+      .scoreDelta.up {
+        color: var(--success);
+      }
+      .scoreDelta.down {
+        color: var(--danger);
+      }
+      .scoreDelta.flat {
+        color: var(--muted);
+      }
+      #compareFileLabel {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 10px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Job match score</h1>
+    <p class="muted">
+      How well this page's job posting fits your CV and saved info — a grounded gap check, not a guess.
+    </p>
+
+    <div class="row">
+      <button id="checkAgainBtn">Check this page</button>
+    </div>
+
+    <div id="matchResultWrap" class="hidden">
+      <div class="scoreCard">
+        <div class="scoreBadge" id="scoreBadge">--</div>
+        <div class="scoreInfo">
+          <p class="scoreJobTitle" id="scoreJobTitle"></p>
+          <p class="scoreSalary" id="scoreSalary"></p>
+          <p class="scoreSummary" id="scoreSummary"></p>
+        </div>
+      </div>
+
+      <div class="skillsSection">
+        <p class="skillsHeading">Matches your CV</p>
+        <div class="chipRow" id="matchedChips"></div>
+      </div>
+
+      <div class="skillsSection">
+        <p class="skillsHeading">Not shown in your CV</p>
+        <div class="chipRow" id="missingChips"></div>
+      </div>
+
+      <div class="skillsSection">
+        <p class="skillsHeading">Top missing keywords for ATS</p>
+        <div class="chipRow" id="topMissingKeywords"></div>
+      </div>
+    </div>
+
+    <p id="matchEmpty" class="muted hidden">Click "Check this page" to score the current tab's job posting.</p>
+
+    <div id="pasteBox" class="hidden">
+      <p>
+        Couldn't automatically read this page (it may be blocked or behind a login). Paste the job posting's text
+        below instead:
+      </p>
+      <textarea id="pasteTextarea" placeholder="Paste the job posting text here..." spellcheck="false"></textarea>
+      <div class="row" style="margin-top: 8px">
+        <button id="scorePastedBtn" class="secondary">Score this text</button>
+      </div>
+    </div>
+
+    <div id="compareSection">
+      <h2>Compare with a different CV</h2>
+      <p class="muted small">
+        Rewriting your CV for this job? Load the new version as a PDF and see how its score compares to your default
+        CV above, without changing your saved CV.
+      </p>
+      <div class="row">
+        <button id="compareCvBtn" class="secondary">Load different CV (PDF)</button>
+      </div>
+      <input type="file" id="compareCvFileInput" accept="application/pdf,.pdf" class="hidden" />
+
+      <div id="compareResultWrap" class="hidden">
+        <p id="compareFileLabel"></p>
+        <div class="scoreCard">
+          <div class="scoreBadge" id="compareScoreBadge">--</div>
+          <div class="scoreInfo">
+            <p class="scoreJobTitle" id="compareScoreJobTitle"></p>
+            <p class="scoreSummary" id="compareScoreSummary"></p>
+          </div>
+        </div>
+
+        <div class="skillsSection">
+          <p class="skillsHeading">Matches this CV</p>
+          <div class="chipRow" id="compareMatchedChips"></div>
+        </div>
+
+        <div class="skillsSection">
+          <p class="skillsHeading">Not shown in this CV</p>
+          <div class="chipRow" id="compareMissingChips"></div>
+        </div>
+
+        <div class="skillsSection">
+          <p class="skillsHeading">Top missing keywords for ATS</p>
+          <div class="chipRow" id="compareTopMissingKeywords"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <script src="../shared/theme.js"></script>
+    <script src="job-match.js"></script>
+  </body>
+</html>

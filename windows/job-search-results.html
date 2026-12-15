@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Saved jobs</title>
+    <link rel="stylesheet" href="windows.css" />
+    <style>
+      #jobSearchWarning {
+        margin-top: 10px;
+        padding: 10px;
+        border: 1px solid var(--danger);
+        border-radius: 6px;
+        color: var(--danger);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .jobCard {
+        margin-top: 10px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--panel);
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+
+      .jobCardBody {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .jobCard h3 {
+        margin: 0 0 4px;
+        font-size: 14px;
+      }
+
+      /* Match-percent badge, right side of the card — color reflects the
+         AI's own 0-100 score (see the jobSearch prompt), not a fixed style. */
+      .jobCardMatch {
+        flex-shrink: 0;
+        width: 56px;
+        text-align: center;
+        padding: 6px 4px;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 15px;
+        line-height: 1.2;
+      }
+
+      .jobCardMatch .matchLabel {
+        display: block;
+        font-weight: normal;
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        opacity: 0.85;
+      }
+
+      .jobCardMatch.matchHigh {
+        background: rgba(42, 143, 63, 0.18);
+        color: #2a8f3f;
+      }
+
+      .jobCardMatch.matchMid {
+        background: rgba(201, 143, 34, 0.18);
+        color: #c98f22;
+      }
+
+      .jobCardMatch.matchLow {
+        background: rgba(201, 62, 34, 0.15);
+        color: #c93e22;
+      }
+
+      .jobCardMeta {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .jobCardWhy {
+        font-size: 13px;
+        line-height: 1.5;
+        margin-bottom: 8px;
+      }
+
+      .jobCardActions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .jobCard button.applyLink {
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .jobCard button.applyLink:hover {
+        background: var(--accent-hover);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Saved jobs</h1>
+    <p class="muted">
+      Job postings the AI found that match your CV. Every search adds new
+      matches to this list — they stay here until you remove them.
+    </p>
+
+    <div class="row" style="align-items: center; flex-wrap: wrap">
+      <select id="jobModelProviderInput" title="Provider">
+        <option value="">Active provider</option>
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic (Claude)</option>
+        <option value="kimi">Kimi (Moonshot)</option>
+        <option value="gemini">Gemini (Google)</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="claudeCode">Claude Code (Terminal)</option>
+        <option value="openaiCode">OpenAI Codex (Terminal)</option>
+      </select>
+      <select id="jobModelModelInput" title="Model" disabled></select>
+      <input type="text" id="jobModelCustomInput" placeholder="or a custom model ID" style="width: 160px" disabled />
+      <button id="searchAgainBtn">Search Jobs</button>
+    </div>
+    <p class="muted" style="margin-top: 2px">
+      Same setting as Options → AI → "Search jobs" — changing it here changes it there too. Live web search only
+      works when this is OpenAI or Anthropic.
+    </p>
+
+    <div id="jobSearchWarning" class="hidden">
+      Your selected provider for job search doesn't support live web search — these results may be based on training
+      data, not current postings. Switch to OpenAI or Anthropic in Options → AI for real search.
+    </div>
+
+    <div id="jobsListWrap"></div>
+    <div id="status" class="status"></div>
+
+    <script src="../shared/theme.js"></script>
+    <script src="../shared/copy-status.js"></script>
+    <script src="../shared/models.js"></script>
+    <script src="job-search-results.js"></script>
+  </body>
+</html>

@@ -10,12 +10,114 @@ const saveJobColorInput = document.getElementById("saveJobColorInput");
 const resetSaveJobColorBtn = document.getElementById("resetSaveJobColorBtn");
 const DEFAULT_SAVE_JOB_COLOR = "#2a8f3f";
 
+const calendarButtonColorInput = document.getElementById("calendarButtonColorInput");
+const resetCalendarButtonColorBtn = document.getElementById("resetCalendarButtonColorBtn");
+const DEFAULT_CALENDAR_BUTTON_COLOR = "#6a3fbf";
+const calendarButtonIconModeInput = document.getElementById("calendarButtonIconModeInput");
+
+const reviewQuestionsColorInput = document.getElementById("reviewQuestionsColorInput");
+const resetReviewQuestionsColorBtn = document.getElementById("resetReviewQuestionsColorBtn");
+const DEFAULT_REVIEW_QUESTIONS_COLOR = "#2a6fc9";
+const reviewQuestionsVisibleInput = document.getElementById("reviewQuestionsVisibleInput");
+
+const findCodeColorInput = document.getElementById("findCodeColorInput");
+const resetFindCodeColorBtn = document.getElementById("resetFindCodeColorBtn");
+const DEFAULT_FIND_CODE_COLOR = "#c93e22";
+const findCodeVisibleInput = document.getElementById("findCodeVisibleInput");
+
+const matchScoreColorInput = document.getElementById("matchScoreColorInput");
+const resetMatchScoreColorBtn = document.getElementById("resetMatchScoreColorBtn");
+const DEFAULT_MATCH_SCORE_COLOR = "#0e7c7c";
+const matchScoreVisibleInput = document.getElementById("matchScoreVisibleInput");
+
+const askButtonColorInput = document.getElementById("askButtonColorInput");
+const resetAskButtonColorBtn = document.getElementById("resetAskButtonColorBtn");
+const DEFAULT_ASK_BUTTON_COLOR = "#5856d6";
+
+// Text color for each of these 8 popup buttons — a second, independent
+// picker per button on top of its background color above. Table-driven
+// (rows built and wired here) rather than 8 near-identical static HTML
+// blocks + JS handlers like the background-color pickers above, since
+// there's no per-button hover-shade or visibility toggle to also handle.
+const TEXT_COLOR_BUTTONS = [
+  { key: "generateCoverLetterTextColor", label: "Generate cover letter", defaultColor: "#ffffff" },
+  { key: "generateCvTextColor", label: "Generate CV", defaultColor: "#ffffff" },
+  { key: "addInfoTextColor", label: "Add info", defaultColor: "#1c1c1e" },
+  { key: "calendarButtonTextColor", label: "Add to Calendar", defaultColor: "#ffffff" },
+  { key: "askButtonTextColor", label: "Ask AI / Ask ChatGPT / Ask Claude", defaultColor: "#ffffff" },
+  { key: "searchJobsTextColor", label: "Search Jobs", defaultColor: "#ffffff" },
+  { key: "saveJobTextColor", label: "Save this job", defaultColor: "#ffffff" },
+  { key: "matchScoreTextColor", label: "Match Score", defaultColor: "#ffffff" },
+];
+const textColorRowsEl = document.getElementById("textColorRows");
+const textColorInputs = {};
+for (const { key, label, defaultColor } of TEXT_COLOR_BUTTONS) {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.style.alignItems = "center";
+
+  const labelEl = document.createElement("span");
+  labelEl.textContent = label;
+  labelEl.style.flex = "1";
+  row.appendChild(labelEl);
+
+  const input = document.createElement("input");
+  input.type = "color";
+  input.value = defaultColor;
+  row.appendChild(input);
+
+  const resetBtn = document.createElement("button");
+  resetBtn.type = "button";
+  resetBtn.className = "secondary";
+  resetBtn.textContent = "Reset";
+  row.appendChild(resetBtn);
+
+  textColorRowsEl.appendChild(row);
+  textColorInputs[key] = input;
+
+  input.addEventListener("input", () => {
+    chrome.storage.local.set({ [key]: input.value });
+  });
+  resetBtn.addEventListener("click", () => {
+    input.value = defaultColor;
+    chrome.storage.local.remove(key);
+  });
+}
+
+const apifyApiTokenInput = document.getElementById("apifyApiTokenInput");
+const showApifyTokenInput = document.getElementById("showApifyTokenInput");
+
+const cvFormatInput = document.getElementById("cvFormatInput");
+const coverLetterFormatInput = document.getElementById("coverLetterFormatInput");
+const latexCompileEngineInput = document.getElementById("latexCompileEngineInput");
+const latexRemoteNote = document.getElementById("latexRemoteNote");
+const latexWasmNote = document.getElementById("latexWasmNote");
+const latexCvTemplateStatus = document.getElementById("latexCvTemplateStatus");
+const latexCvTexInput = document.getElementById("latexCvTexInput");
+const latexCvAssetsInput = document.getElementById("latexCvAssetsInput");
+const resetLatexCvTemplateBtn = document.getElementById("resetLatexCvTemplateBtn");
+const latexCoverLetterTemplateStatus = document.getElementById("latexCoverLetterTemplateStatus");
+const latexCoverLetterTexInput = document.getElementById("latexCoverLetterTexInput");
+const resetLatexCoverLetterTemplateBtn = document.getElementById("resetLatexCoverLetterTemplateBtn");
+
+const openGenerateInWindowInput = document.getElementById("openGenerateInWindowInput");
+const openPopupAsWindowInput = document.getElementById("openPopupAsWindowInput");
+
 const activeProviderSelect = document.getElementById("activeProvider");
 
 const taskProviderSelects = {
   autofill: document.getElementById("taskProviderAutofill"),
   tailorCv: document.getElementById("taskProviderTailorCv"),
   coverLetter: document.getElementById("taskProviderCoverLetter"),
+  // "Extract calendar event" (for "Add to Calendar") lives alongside these
+  // three in the AI tab's "Model per action" section and batches through the
+  // same Save button — it does NOT get the "ask" special-case below.
+  extractEvent: document.getElementById("taskProviderExtractEvent"),
+  jobSearch: document.getElementById("taskProviderJobSearch"),
+  answerQuestions: document.getElementById("taskProviderAnswerQuestions"),
+  optimizeCode: document.getElementById("taskProviderOptimizeCode"),
+  latexCv: document.getElementById("taskProviderLatexCv"),
+  jobMatchScore: document.getElementById("taskProviderJobMatchScore"),
   // "ask" lives on its own Ask AI tab rather than alongside the other three
   // here — it still shares this same object (for populateTaskModelSelect
   // and initial load below) but auto-saves on change instead of waiting for
@@ -26,6 +128,12 @@ const taskModelSelects = {
   autofill: document.getElementById("taskModelAutofill"),
   tailorCv: document.getElementById("taskModelTailorCv"),
   coverLetter: document.getElementById("taskModelCoverLetter"),
+  extractEvent: document.getElementById("taskModelExtractEvent"),
+  jobSearch: document.getElementById("taskModelJobSearch"),
+  answerQuestions: document.getElementById("taskModelAnswerQuestions"),
+  optimizeCode: document.getElementById("taskModelOptimizeCode"),
+  latexCv: document.getElementById("taskModelLatexCv"),
+  jobMatchScore: document.getElementById("taskModelJobMatchScore"),
   ask: document.getElementById("taskModelAsk"),
 };
 // Free-text override sitting next to each task model <select> above, so a
@@ -35,6 +143,12 @@ const taskModelCustoms = {
   autofill: document.getElementById("taskModelAutofillCustom"),
   tailorCv: document.getElementById("taskModelTailorCvCustom"),
   coverLetter: document.getElementById("taskModelCoverLetterCustom"),
+  extractEvent: document.getElementById("taskModelExtractEventCustom"),
+  jobSearch: document.getElementById("taskModelJobSearchCustom"),
+  answerQuestions: document.getElementById("taskModelAnswerQuestionsCustom"),
+  optimizeCode: document.getElementById("taskModelOptimizeCodeCustom"),
+  latexCv: document.getElementById("taskModelLatexCvCustom"),
+  jobMatchScore: document.getElementById("taskModelJobMatchScoreCustom"),
   ask: document.getElementById("taskModelAskCustom"),
 };
 
@@ -170,12 +284,21 @@ const addResourceUrlBtn = document.getElementById("addResourceUrl");
 const resourceUrlStatus = document.getElementById("resourceUrlStatus");
 const resourceListEl = document.getElementById("resourceList");
 
+const jobSitesInput = document.getElementById("jobSitesInput");
+const addJobSiteBtn = document.getElementById("addJobSiteBtn");
+const jobSitesAddStatus = document.getElementById("jobSitesAddStatus");
+const jobSitesListWrapEl = document.getElementById("jobSitesListWrap");
+
 const taskProviderSaveJobSelect = document.getElementById("taskProviderSaveJob");
 const jobsFileNameInput = document.getElementById("jobsFileName");
 const saveJobSettingsBtn = document.getElementById("saveJobSettingsBtn");
 const jobSettingsStatus = document.getElementById("jobSettingsStatus");
 const exportJobsBtn = document.getElementById("exportJobsBtn");
+const exportJobsXlsxBtn = document.getElementById("exportJobsXlsxBtn");
 const jobsExportStatus = document.getElementById("jobsExportStatus");
+const syncGmailJobsBtn = document.getElementById("syncGmailJobsBtn");
+const openGmailJobsXlsxBtn = document.getElementById("openGmailJobsXlsxBtn");
+const gmailJobsSyncStatus = document.getElementById("gmailJobsSyncStatus");
 const jobsTableWrapEl = document.getElementById("jobsTableWrap");
 
 const conferenceNameInput = document.getElementById("conferenceNameInput");
@@ -203,9 +326,149 @@ const exportJournalsBtn = document.getElementById("exportJournalsBtn");
 const journalsExportStatus = document.getElementById("journalsExportStatus");
 const journalsTableWrapEl = document.getElementById("journalsTableWrap");
 
+const qaIconInput = document.getElementById("qaIconInput");
+const qaColorInput = document.getElementById("qaColorInput");
+const qaTypeInput = document.getElementById("qaTypeInput");
+const qaValueTextInput = document.getElementById("qaValueTextInput");
+const qaValueUrlInput = document.getElementById("qaValueUrlInput");
+const qaOpenWithAppRow = document.getElementById("qaOpenWithAppRow");
+const qaOpenWithAppInput = document.getElementById("qaOpenWithAppInput");
+const qaLabelInput = document.getElementById("qaLabelInput");
+const addQuickAccessBtn = document.getElementById("addQuickAccessBtn");
+const quickAccessAddStatus = document.getElementById("quickAccessAddStatus");
+const quickAccessListWrapEl = document.getElementById("quickAccessListWrap");
+const qaIconSuggestionsEl = document.getElementById("qaIconSuggestions");
+const qaBrandIconSuggestionsEl = document.getElementById("qaBrandIconSuggestions");
+const qaCustomFaviconInput = document.getElementById("qaCustomFaviconInput");
+const qaUseCustomFaviconBtn = document.getElementById("qaUseCustomFaviconBtn");
+const qaAddJobResultsBtn = document.getElementById("qaAddJobResultsBtn");
+
+// A starter set covering common Quick Access uses (documents/files, contact
+// info, job-search/career context, general-purpose symbols) — just a head
+// start, the icon field still accepts anything typed directly.
+const QA_ICON_SUGGESTIONS = [
+  "📄", "📎", "🔗", "🌐", "📧", "📞", "🏠", "💼", "🎓", "📝", "🖼️", "⭐",
+  "📁", "📊", "📅", "📍", "🏢", "💻", "🖥️", "📱", "🔖", "📌", "🗂️", "📚",
+  "🏆", "🎯", "💡", "🔍", "✅", "📋", "🧾", "🕒", "✍️", "📃", "📑", "🗃️",
+  "🎨", "📈", "🏅", "🧠",
+];
+for (const icon of QA_ICON_SUGGESTIONS) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "secondary";
+  btn.textContent = icon;
+  btn.style.padding = "4px 8px";
+  btn.addEventListener("click", () => {
+    qaIconInput.value = icon;
+    qaIconInput.focus();
+  });
+  qaIconSuggestionsEl.appendChild(btn);
+}
+
+// Icons that are a URL (not an emoji/short string) render as an <img> —
+// used for the brand/favicon options below, since there's no LinkedIn/
+// GitHub/ResearchGate emoji in Unicode. Fetches the site's own publicly-
+// served favicon (same thing a bookmark bar shows) rather than bundling any
+// third-party logo assets in the extension itself.
+function isIconUrl(icon) {
+  return /^https?:\/\//i.test(icon || "");
+}
+
+function faviconUrlForDomain(domain) {
+  return `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(domain)}`;
+}
+
+// Accepts either a bare domain ("researchgate.net") or a full URL — returns
+// the favicon URL, or null if it doesn't look like a usable domain at all.
+function faviconUrlForInput(input) {
+  const trimmed = (input || "").trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed.includes("://") ? trimmed : `https://${trimmed}`);
+    return faviconUrlForDomain(url.hostname);
+  } catch {
+    return null;
+  }
+}
+
+// Renders an icon (emoji text or a favicon URL) into a container element,
+// replacing whatever was there. Shared by the Settings list preview and the
+// suggestion buttons below.
+function renderIconInto(el, icon, sizePx = 16) {
+  el.textContent = "";
+  if (isIconUrl(icon)) {
+    const img = document.createElement("img");
+    img.src = icon;
+    img.alt = "";
+    img.style.width = `${sizePx}px`;
+    img.style.height = `${sizePx}px`;
+    img.style.objectFit = "contain";
+    el.appendChild(img);
+  } else {
+    el.textContent = icon || "";
+  }
+}
+
+const QA_BRAND_SUGGESTIONS = [
+  { label: "LinkedIn", domain: "linkedin.com" },
+  { label: "GitHub", domain: "github.com" },
+  { label: "ResearchGate", domain: "researchgate.net" },
+  { label: "Google", domain: "google.com" },
+  { label: "Google Docs", domain: "docs.google.com" },
+  { label: "Word", domain: "word.office.com" },
+  { label: "Adobe", domain: "adobe.com" },
+];
+for (const brand of QA_BRAND_SUGGESTIONS) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "secondary";
+  btn.title = brand.label;
+  btn.style.padding = "4px 8px";
+  const favicon = faviconUrlForDomain(brand.domain);
+  renderIconInto(btn, favicon, 16);
+  btn.addEventListener("click", () => {
+    qaIconInput.value = favicon;
+    qaIconInput.focus();
+  });
+  qaBrandIconSuggestionsEl.appendChild(btn);
+}
+
+qaUseCustomFaviconBtn.addEventListener("click", () => {
+  const favicon = faviconUrlForInput(qaCustomFaviconInput.value);
+  if (!favicon) {
+    flash(quickAccessAddStatus, "That doesn't look like a website — try e.g. researchgate.net", true);
+    return;
+  }
+  qaIconInput.value = favicon;
+  flash(quickAccessAddStatus, "Icon set from that site's favicon.");
+});
+
+// One-click add, bypassing the form — this button type needs no icon/color/
+// value input from the user, it's the same fixed destination every time.
+qaAddJobResultsBtn.addEventListener("click", async () => {
+  const { quickAccessButtons = [] } = await chrome.storage.local.get("quickAccessButtons");
+  if (quickAccessButtons.some((b) => b.type === "openJobResults")) {
+    flash(quickAccessAddStatus, "You already have a Saved Jobs button.", true);
+    return;
+  }
+  quickAccessButtons.push({
+    id: crypto.randomUUID(),
+    icon: "💼",
+    color: "#c93e22",
+    type: "openJobResults",
+    value: "",
+    label: "Saved Jobs",
+  });
+  await chrome.storage.local.set({ quickAccessButtons });
+  renderQuickAccessList(quickAccessButtons);
+  flash(quickAccessAddStatus, "Added.");
+});
+
 const promptSections = document.querySelectorAll(".promptSection");
 
 const askWindowPositionSelect = document.getElementById("askWindowPosition");
+const askWebSearchInput = document.getElementById("askWebSearchInput");
+const askExternalModeInput = document.getElementById("askExternalModeInput");
 const askPresetFormLabel = document.getElementById("askPresetFormLabel");
 const askPresetLabelInput = document.getElementById("askPresetLabel");
 const askPresetPromptArea = document.getElementById("askPresetPrompt");
@@ -246,6 +509,10 @@ async function init() {
     "theme",
     "accentColor",
     "saveJobColor",
+    "calendarButtonColor",
+    "calendarButtonIconMode",
+    "openGenerateInWindow",
+    "openPopupAsWindow",
     "cvData",
     "cvStyle",
     "coverLetterText",
@@ -256,13 +523,31 @@ async function init() {
     "usage",
     "savedJobs",
     "jobsFileName",
+    "jobSearchPreferredSites",
     "savedConferences",
     "conferencesFileName",
     "savedJournals",
     "journalsFileName",
+    "quickAccessButtons",
     "promptOverrides",
     "askWindowPosition",
+    "askWebSearchEnabled",
+    "askExternalMode",
     "askAIPresets",
+    "reviewQuestionsButtonColor",
+    "reviewQuestionsButtonVisible",
+    "findCodeButtonColor",
+    "findCodeButtonVisible",
+    "matchScoreButtonColor",
+    "matchScoreButtonVisible",
+    "askButtonColor",
+    ...TEXT_COLOR_BUTTONS.map((b) => b.key),
+    "apifyApiToken",
+    "cvFormat",
+    "coverLetterFormat",
+    "latexCompileEngine",
+    "latexCvTemplate",
+    "latexCoverLetterTemplate",
     // legacy single/dual-provider keys from before multi-provider support
     "provider",
     "openaiApiKey",
@@ -277,6 +562,29 @@ async function init() {
   for (const radio of themeRadios) radio.checked = radio.value === theme;
   accentColorInput.value = stored.accentColor || DEFAULT_ACCENT_COLOR;
   saveJobColorInput.value = stored.saveJobColor || DEFAULT_SAVE_JOB_COLOR;
+  calendarButtonColorInput.value = stored.calendarButtonColor || DEFAULT_CALENDAR_BUTTON_COLOR;
+  calendarButtonIconModeInput.checked = !!stored.calendarButtonIconMode;
+  reviewQuestionsColorInput.value = stored.reviewQuestionsButtonColor || DEFAULT_REVIEW_QUESTIONS_COLOR;
+  reviewQuestionsVisibleInput.checked = stored.reviewQuestionsButtonVisible !== false;
+  findCodeColorInput.value = stored.findCodeButtonColor || DEFAULT_FIND_CODE_COLOR;
+  findCodeVisibleInput.checked = stored.findCodeButtonVisible !== false;
+  matchScoreColorInput.value = stored.matchScoreButtonColor || DEFAULT_MATCH_SCORE_COLOR;
+  matchScoreVisibleInput.checked = stored.matchScoreButtonVisible !== false;
+  askButtonColorInput.value = stored.askButtonColor || DEFAULT_ASK_BUTTON_COLOR;
+  for (const { key, defaultColor } of TEXT_COLOR_BUTTONS) {
+    textColorInputs[key].value = stored[key] || defaultColor;
+  }
+  openGenerateInWindowInput.checked = !!stored.openGenerateInWindow;
+  openPopupAsWindowInput.checked = !!stored.openPopupAsWindow;
+
+  apifyApiTokenInput.value = stored.apifyApiToken || "";
+
+  cvFormatInput.value = stored.cvFormat || "word";
+  coverLetterFormatInput.value = stored.coverLetterFormat || "word";
+  latexCompileEngineInput.value = stored.latexCompileEngine || "remote";
+  updateLatexEngineNotes();
+  updateLatexTemplateStatus(latexCvTemplateStatus, stored.latexCvTemplate);
+  updateLatexTemplateStatus(latexCoverLetterTemplateStatus, stored.latexCoverLetterTemplate);
 
   const taskProviders = stored.taskProviders || {};
   const taskModels = stored.taskModels || {};
@@ -287,11 +595,14 @@ async function init() {
   taskProviderSaveJobSelect.value = taskProviders.saveJob || "";
   jobsFileNameInput.value = stored.jobsFileName || "applied jobs";
   renderJobsTable(stored.savedJobs || []);
+  renderJobSitesList(stored.jobSearchPreferredSites || []);
 
   conferencesFileNameInput.value = stored.conferencesFileName || "conferences";
   renderConferencesTable(stored.savedConferences || []);
   journalsFileNameInput.value = stored.journalsFileName || "journals";
   renderJournalsTable(stored.savedJournals || []);
+
+  renderQuickAccessList(stored.quickAccessButtons || []);
 
   let providers = stored.providers;
   let activeProvider = stored.activeProvider;
@@ -319,6 +630,8 @@ async function init() {
   openaiCodeModelSelect.value = (providers.openaiCode || {}).model || "default";
 
   askWindowPositionSelect.value = stored.askWindowPosition || "center";
+  askWebSearchInput.checked = !!stored.askWebSearchEnabled;
+  askExternalModeInput.value = stored.askExternalMode || "";
   renderAskPresets(stored.askAIPresets || []);
 
   if (stored.cvData) cvJsonArea.value = JSON.stringify(stored.cvData, null, 2);
@@ -369,6 +682,14 @@ taskModelCustoms.ask.addEventListener("input", saveAskTaskSetting);
 
 askWindowPositionSelect.addEventListener("change", () => {
   chrome.storage.local.set({ askWindowPosition: askWindowPositionSelect.value });
+});
+
+askWebSearchInput.addEventListener("change", () => {
+  chrome.storage.local.set({ askWebSearchEnabled: askWebSearchInput.checked });
+});
+
+askExternalModeInput.addEventListener("change", () => {
+  chrome.storage.local.set({ askExternalMode: askExternalModeInput.value });
 });
 
 function renderAskPresets(presets) {
@@ -500,6 +821,14 @@ resetAccentBtn.addEventListener("click", () => {
   chrome.storage.local.remove("accentColor");
 });
 
+openGenerateInWindowInput.addEventListener("change", () => {
+  chrome.storage.local.set({ openGenerateInWindow: openGenerateInWindowInput.checked });
+});
+
+openPopupAsWindowInput.addEventListener("change", () => {
+  chrome.storage.local.set({ openPopupAsWindow: openPopupAsWindowInput.checked });
+});
+
 saveJobColorInput.addEventListener("input", () => {
   chrome.storage.local.set({ saveJobColor: saveJobColorInput.value });
 });
@@ -507,6 +836,165 @@ saveJobColorInput.addEventListener("input", () => {
 resetSaveJobColorBtn.addEventListener("click", () => {
   saveJobColorInput.value = DEFAULT_SAVE_JOB_COLOR;
   chrome.storage.local.remove("saveJobColor");
+});
+
+calendarButtonColorInput.addEventListener("input", () => {
+  chrome.storage.local.set({ calendarButtonColor: calendarButtonColorInput.value });
+});
+
+resetCalendarButtonColorBtn.addEventListener("click", () => {
+  calendarButtonColorInput.value = DEFAULT_CALENDAR_BUTTON_COLOR;
+  chrome.storage.local.remove("calendarButtonColor");
+});
+
+calendarButtonIconModeInput.addEventListener("change", () => {
+  chrome.storage.local.set({ calendarButtonIconMode: calendarButtonIconModeInput.checked });
+});
+
+reviewQuestionsColorInput.addEventListener("input", () => {
+  chrome.storage.local.set({ reviewQuestionsButtonColor: reviewQuestionsColorInput.value });
+});
+
+resetReviewQuestionsColorBtn.addEventListener("click", () => {
+  reviewQuestionsColorInput.value = DEFAULT_REVIEW_QUESTIONS_COLOR;
+  chrome.storage.local.remove("reviewQuestionsButtonColor");
+});
+
+reviewQuestionsVisibleInput.addEventListener("change", () => {
+  chrome.storage.local.set({ reviewQuestionsButtonVisible: reviewQuestionsVisibleInput.checked });
+});
+
+findCodeColorInput.addEventListener("input", () => {
+  chrome.storage.local.set({ findCodeButtonColor: findCodeColorInput.value });
+});
+
+resetFindCodeColorBtn.addEventListener("click", () => {
+  findCodeColorInput.value = DEFAULT_FIND_CODE_COLOR;
+  chrome.storage.local.remove("findCodeButtonColor");
+});
+
+findCodeVisibleInput.addEventListener("change", () => {
+  chrome.storage.local.set({ findCodeButtonVisible: findCodeVisibleInput.checked });
+});
+
+matchScoreColorInput.addEventListener("input", () => {
+  chrome.storage.local.set({ matchScoreButtonColor: matchScoreColorInput.value });
+});
+
+resetMatchScoreColorBtn.addEventListener("click", () => {
+  matchScoreColorInput.value = DEFAULT_MATCH_SCORE_COLOR;
+  chrome.storage.local.remove("matchScoreButtonColor");
+});
+
+matchScoreVisibleInput.addEventListener("change", () => {
+  chrome.storage.local.set({ matchScoreButtonVisible: matchScoreVisibleInput.checked });
+});
+
+askButtonColorInput.addEventListener("input", () => {
+  chrome.storage.local.set({ askButtonColor: askButtonColorInput.value });
+});
+
+resetAskButtonColorBtn.addEventListener("click", () => {
+  askButtonColorInput.value = DEFAULT_ASK_BUTTON_COLOR;
+  chrome.storage.local.remove("askButtonColor");
+});
+
+apifyApiTokenInput.addEventListener("input", () => {
+  chrome.storage.local.set({ apifyApiToken: apifyApiTokenInput.value });
+});
+showApifyTokenInput.addEventListener("change", () => {
+  apifyApiTokenInput.type = showApifyTokenInput.checked ? "text" : "password";
+});
+
+// ---- LaTeX CV / cover letter templates (Templates tab) ----
+
+function updateLatexEngineNotes() {
+  const isWasm = latexCompileEngineInput.value === "wasm";
+  latexRemoteNote.classList.toggle("hidden", isWasm);
+  latexWasmNote.classList.toggle("hidden", !isWasm);
+}
+
+function updateLatexTemplateStatus(el, template) {
+  el.textContent = template
+    ? `Using your custom template${template.uploadedAt ? ` (uploaded ${new Date(template.uploadedAt).toLocaleDateString()})` : ""}.`
+    : "Using the built-in default template.";
+}
+
+cvFormatInput.addEventListener("change", () => {
+  chrome.storage.local.set({ cvFormat: cvFormatInput.value });
+});
+
+coverLetterFormatInput.addEventListener("change", () => {
+  chrome.storage.local.set({ coverLetterFormat: coverLetterFormatInput.value });
+});
+
+latexCompileEngineInput.addEventListener("change", () => {
+  chrome.storage.local.set({ latexCompileEngine: latexCompileEngineInput.value });
+  updateLatexEngineNotes();
+});
+
+latexCvTexInput.addEventListener("change", async () => {
+  const file = latexCvTexInput.files && latexCvTexInput.files[0];
+  if (!file) return;
+  try {
+    const tex = await fileToText(file);
+    const { latexCvTemplate: existing } = await chrome.storage.local.get("latexCvTemplate");
+    const latexCvTemplate = { tex, files: (existing && existing.files) || [], uploadedAt: Date.now() };
+    await chrome.storage.local.set({ latexCvTemplate });
+    updateLatexTemplateStatus(latexCvTemplateStatus, latexCvTemplate);
+  } catch (err) {
+    latexCvTemplateStatus.textContent = err.message || "Couldn't read that file.";
+  } finally {
+    latexCvTexInput.value = "";
+  }
+});
+
+// Template asset files (a photo, or any other resource a custom template's
+// .tex needs to compile — a .cls document class, fonts, a .bib file, ...)
+// merge onto whatever's already stored by path — re-uploading a given
+// filename replaces just that file, other assets and the .tex source stay
+// untouched.
+latexCvAssetsInput.addEventListener("change", async () => {
+  const files = Array.from(latexCvAssetsInput.files || []);
+  if (!files.length) return;
+  try {
+    const newFiles = await Promise.all(files.map(async (f) => ({ path: f.name, base64: await fileToBase64(f) })));
+    const { latexCvTemplate: existing } = await chrome.storage.local.get("latexCvTemplate");
+    const base = existing || DEFAULT_LATEX_CV_TEMPLATE;
+    const mergedFiles = [...(base.files || []).filter((f) => !newFiles.some((n) => n.path === f.path)), ...newFiles];
+    const latexCvTemplate = { tex: base.tex, files: mergedFiles, uploadedAt: Date.now() };
+    await chrome.storage.local.set({ latexCvTemplate });
+    updateLatexTemplateStatus(latexCvTemplateStatus, latexCvTemplate);
+  } catch (err) {
+    latexCvTemplateStatus.textContent = err.message || "Couldn't read that file.";
+  } finally {
+    latexCvAssetsInput.value = "";
+  }
+});
+
+resetLatexCvTemplateBtn.addEventListener("click", async () => {
+  await chrome.storage.local.remove("latexCvTemplate");
+  updateLatexTemplateStatus(latexCvTemplateStatus, null);
+});
+
+latexCoverLetterTexInput.addEventListener("change", async () => {
+  const file = latexCoverLetterTexInput.files && latexCoverLetterTexInput.files[0];
+  if (!file) return;
+  try {
+    const tex = await fileToText(file);
+    const latexCoverLetterTemplate = { tex, files: [], uploadedAt: Date.now() };
+    await chrome.storage.local.set({ latexCoverLetterTemplate });
+    updateLatexTemplateStatus(latexCoverLetterTemplateStatus, latexCoverLetterTemplate);
+  } catch (err) {
+    latexCoverLetterTemplateStatus.textContent = err.message || "Couldn't read that file.";
+  } finally {
+    latexCoverLetterTexInput.value = "";
+  }
+});
+
+resetLatexCoverLetterTemplateBtn.addEventListener("click", async () => {
+  await chrome.storage.local.remove("latexCoverLetterTemplate");
+  updateLatexTemplateStatus(latexCoverLetterTemplateStatus, null);
 });
 
 function looksLikeUrl(value) {
@@ -606,34 +1094,45 @@ function isPdfFile(file) {
 }
 
 cvFileInput.addEventListener("change", async () => {
-  const file = cvFileInput.files[0];
-  if (!file) return;
+  const files = Array.from(cvFileInput.files || []);
+  if (!files.length) return;
   try {
-    flash(cvFileStatus, "Reading file...");
-    let msg;
-    if (isPdfFile(file)) {
-      msg = { type: "PARSE_CV", isPdf: true, base64: await fileToBase64(file) };
-    } else if (isDocx(file)) {
-      flash(cvFileStatus, "Extracting text from .docx...");
-      const arrayBuffer = await fileToArrayBuffer(file);
-      const text = await extractDocxText(arrayBuffer);
-      msg = { type: "PARSE_CV", isPdf: false, text };
-      extractDocxStyle(arrayBuffer)
-        .then((style) => {
-          if (style.photoBase64 || style.accentColorHex) {
-            chrome.storage.local.set({ cvStyle: style });
-            renderCvStyle(style);
-          }
-        })
-        .catch(() => {});
-    } else {
-      msg = { type: "PARSE_CV", isPdf: false, text: await fileToText(file) };
+    const documents = [];
+    // Only the first .docx's photo/accent-color is applied — merging several
+    // uploads' *text* makes sense, but there's only one "CV style" slot, so
+    // later .docx files just contribute their text, not their style too.
+    let styleApplied = false;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      flash(cvFileStatus, files.length > 1 ? `Reading file ${i + 1} of ${files.length}...` : "Reading file...");
+      if (isPdfFile(file)) {
+        documents.push({ isPdf: true, base64: await fileToBase64(file) });
+      } else if (isDocx(file)) {
+        const arrayBuffer = await fileToArrayBuffer(file);
+        const text = await extractDocxText(arrayBuffer);
+        documents.push({ isPdf: false, text });
+        if (!styleApplied) {
+          styleApplied = true;
+          extractDocxStyle(arrayBuffer)
+            .then((style) => {
+              if (style.photoBase64 || style.accentColorHex) {
+                chrome.storage.local.set({ cvStyle: style });
+                renderCvStyle(style);
+              }
+            })
+            .catch(() => {});
+        }
+      } else {
+        documents.push({ isPdf: false, text: await fileToText(file) });
+      }
     }
+
     flash(cvFileStatus, "Parsing CV with AI...");
-    const response = await chrome.runtime.sendMessage(msg);
+    const response = await chrome.runtime.sendMessage({ type: "PARSE_CV", documents });
     if (response.error) throw new Error(response.error);
     cvJsonArea.value = JSON.stringify(response.cvData, null, 2);
-    flash(cvFileStatus, "CV parsed and saved.");
+    flash(cvFileStatus, files.length > 1 ? `${files.length} files merged and saved.` : "CV parsed and saved.");
   } catch (err) {
     flash(cvFileStatus, err.message, true);
   } finally {
@@ -649,7 +1148,7 @@ parseCvTextBtn.addEventListener("click", async () => {
   }
   try {
     flash(cvStatus, "Parsing CV with AI...");
-    const response = await chrome.runtime.sendMessage({ type: "PARSE_CV", isPdf: false, text });
+    const response = await chrome.runtime.sendMessage({ type: "PARSE_CV", documents: [{ isPdf: false, text }] });
     if (response.error) throw new Error(response.error);
     cvJsonArea.value = JSON.stringify(response.cvData, null, 2);
     flash(cvStatus, "CV parsed and saved.");
@@ -913,6 +1412,75 @@ addAddressBtn.addEventListener("click", async () => {
   flash(addressStatus, "Address added.");
 });
 
+// ---- Job search preferred sites ----
+// A flat array of strings (unlike Addresses/About Me notes above, which are
+// objects with a label+content) — "Search Jobs" reads this straight from
+// storage in background.js's handleSearchJobs.
+
+function renderJobSitesList(sites) {
+  jobSitesListWrapEl.innerHTML = "";
+  if (!sites.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No preferred sites saved yet.";
+    jobSitesListWrapEl.appendChild(empty);
+    return;
+  }
+
+  for (const site of sites) {
+    const item = document.createElement("div");
+    item.className = "resourceItem";
+
+    const left = document.createElement("div");
+    left.style.cssText = "display: flex; align-items: center; gap: 8px; min-width: 0";
+
+    // Same site-favicon lookup used for Quick Access brand icons — a quick
+    // visual anchor for which site is which in a list of otherwise-similar
+    // URLs, not just a wall of text.
+    const iconEl = document.createElement("span");
+    iconEl.style.cssText = "display: inline-flex; width: 16px; height: 16px; flex-shrink: 0";
+    renderIconInto(iconEl, faviconUrlForInput(site) || "🔗", 16);
+    left.appendChild(iconEl);
+
+    const meta = document.createElement("div");
+    meta.className = "resourceMeta";
+    const label = document.createElement("div");
+    label.className = "resourceLabel";
+    label.textContent = site;
+    makeCopyable(label, site);
+    meta.appendChild(label);
+    left.appendChild(meta);
+    item.appendChild(left);
+
+    const removeBtn = document.createElement("button");
+    removeBtn.className = "secondary";
+    removeBtn.textContent = "Remove";
+    removeBtn.addEventListener("click", async () => {
+      const { jobSearchPreferredSites: current = [] } = await chrome.storage.local.get("jobSearchPreferredSites");
+      const next = current.filter((s) => s !== site);
+      await chrome.storage.local.set({ jobSearchPreferredSites: next });
+      renderJobSitesList(next);
+    });
+
+    item.appendChild(removeBtn);
+    jobSitesListWrapEl.appendChild(item);
+  }
+}
+
+addJobSiteBtn.addEventListener("click", async () => {
+  const site = jobSitesInput.value.trim();
+  if (!site) {
+    flash(jobSitesAddStatus, "Type a site or URL first.", true);
+    return;
+  }
+  const { jobSearchPreferredSites = [] } = await chrome.storage.local.get("jobSearchPreferredSites");
+  jobSearchPreferredSites.push(site);
+  await chrome.storage.local.set({ jobSearchPreferredSites });
+  jobSitesInput.value = "";
+  renderJobSitesList(jobSearchPreferredSites);
+  flash(jobSitesAddStatus, "Site added.");
+});
+
 // ---- Resources ----
 
 function htmlToText(html) {
@@ -1043,6 +1611,23 @@ const BACKUP_KEYS = [
   "theme",
   "accentColor",
   "saveJobColor",
+  "calendarButtonColor",
+  "calendarButtonIconMode",
+  "reviewQuestionsButtonColor",
+  "reviewQuestionsButtonVisible",
+  "findCodeButtonColor",
+  "findCodeButtonVisible",
+  "matchScoreButtonColor",
+  "matchScoreButtonVisible",
+  "askButtonColor",
+  ...TEXT_COLOR_BUTTONS.map((b) => b.key),
+  "cvFormat",
+  "coverLetterFormat",
+  "latexCompileEngine",
+  "latexCvTemplate",
+  "latexCoverLetterTemplate",
+  "openGenerateInWindow",
+  "openPopupAsWindow",
   "cvData",
   "cvStyle",
   "coverLetterText",
@@ -1052,12 +1637,17 @@ const BACKUP_KEYS = [
   "usage",
   "savedJobs",
   "jobsFileName",
+  "jobSearchPreferredSites",
+  "savedJobSearchResults",
   "savedConferences",
   "conferencesFileName",
   "savedJournals",
   "journalsFileName",
+  "quickAccessButtons",
   "promptOverrides",
   "askWindowPosition",
+  "askWebSearchEnabled",
+  "askExternalMode",
   "askAIPresets",
 ];
 
@@ -1230,6 +1820,60 @@ exportJobsBtn.addEventListener("click", async () => {
     flash(jobsExportStatus, "Exported.");
   } catch (err) {
     flash(jobsExportStatus, err.message, true);
+  }
+});
+
+exportJobsXlsxBtn.addEventListener("click", async () => {
+  try {
+    flash(jobsExportStatus, "Exporting...");
+    const { savedJobs = [], jobsFileName = "applied jobs" } = await chrome.storage.local.get(["savedJobs", "jobsFileName"]);
+    const baseName = (jobsFileName || "applied jobs").trim() || "applied jobs";
+
+    // Same saveAs:false + conflictAction:"overwrite" pattern as the Word/JSON
+    // export above — no dialog, updates the same .xlsx file each click.
+    const xlsxBytes = generateJobsXlsx(savedJobs);
+    const xlsxUrl = bytesToDataUrl(xlsxBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    await chrome.downloads.download({ url: xlsxUrl, filename: `${baseName}.xlsx`, saveAs: false, conflictAction: "overwrite" });
+
+    flash(jobsExportStatus, "Exported.");
+  } catch (err) {
+    flash(jobsExportStatus, err.message, true);
+  }
+});
+
+syncGmailJobsBtn.addEventListener("click", async () => {
+  try {
+    flash(gmailJobsSyncStatus, "Connecting to Gmail...");
+    const rows = await syncJobsFromGmail((text) => flash(gmailJobsSyncStatus, text));
+
+    flash(gmailJobsSyncStatus, "Building Excel file...");
+    const { jobsFileName = "applied jobs" } = await chrome.storage.local.get("jobsFileName");
+    const baseName = `${(jobsFileName || "applied jobs").trim() || "applied jobs"} (from Gmail)`;
+
+    const xlsxBytes = generateGmailTrackerXlsx(rows);
+    const xlsxUrl = bytesToDataUrl(xlsxBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const downloadId = await chrome.downloads.download({ url: xlsxUrl, filename: `${baseName}.xlsx`, saveAs: false, conflictAction: "overwrite" });
+    await chrome.storage.local.set({ gmailJobsXlsxDownloadId: downloadId });
+
+    flash(gmailJobsSyncStatus, rows.length ? `Updated — ${rows.length} entries.` : "No job-application emails found in the last 90 days.");
+  } catch (err) {
+    flash(gmailJobsSyncStatus, err.message, true);
+  }
+});
+
+openGmailJobsXlsxBtn.addEventListener("click", async () => {
+  try {
+    const { gmailJobsXlsxDownloadId } = await chrome.storage.local.get("gmailJobsXlsxDownloadId");
+    if (gmailJobsXlsxDownloadId == null) {
+      flash(gmailJobsSyncStatus, 'Click "Update Excel from Gmail" first.', true);
+      return;
+    }
+    // chrome.downloads.open() is void in some Chrome versions, promise-returning
+    // in others — cover both without assuming either.
+    const maybePromise = chrome.downloads.open(gmailJobsXlsxDownloadId);
+    if (maybePromise && typeof maybePromise.then === "function") await maybePromise;
+  } catch (err) {
+    flash(gmailJobsSyncStatus, err.message, true);
   }
 });
 
@@ -1508,6 +2152,215 @@ exportJournalsBtn.addEventListener("click", async () => {
   }
 });
 
+// ---- Quick Access ----
+
+const QA_TYPE_LABELS = { copyText: "Copy text", copyLink: "Copy a link", openFile: "Open a local file", openJobResults: "Open saved jobs" };
+const cancelQuickAccessEditBtn = document.getElementById("cancelQuickAccessEditBtn");
+let quickAccessEditingId = null;
+
+function renderQuickAccessList(buttons) {
+  quickAccessListWrapEl.innerHTML = "";
+  if (!buttons.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No Quick Access buttons yet — add one above.";
+    quickAccessListWrapEl.appendChild(empty);
+    return;
+  }
+
+  const table = document.createElement("table");
+  table.className = "jobsTable";
+
+  const thead = document.createElement("thead");
+  thead.innerHTML = "<tr><th></th><th>Type</th><th>Value</th><th>Label</th><th></th><th></th></tr>";
+  table.appendChild(thead);
+
+  // Shown in stored order, not newest-first — this order is exactly the
+  // left-to-right order the popup renders the buttons in, so Move up/down
+  // here has to operate on the real array position, not a reversed display.
+  const tbody = document.createElement("tbody");
+  buttons.forEach((btn, index) => {
+    const tr = document.createElement("tr");
+
+    const iconTd = document.createElement("td");
+    const swatch = document.createElement("span");
+    renderIconInto(swatch, btn.icon, 16);
+    swatch.style.display = "inline-flex";
+    swatch.style.alignItems = "center";
+    swatch.style.justifyContent = "center";
+    swatch.style.width = "28px";
+    swatch.style.height = "28px";
+    swatch.style.borderRadius = "6px";
+    swatch.style.background = btn.color || "#2a8f3f";
+    swatch.style.fontSize = "16px";
+    iconTd.appendChild(swatch);
+    tr.appendChild(iconTd);
+
+    const typeTd = document.createElement("td");
+    typeTd.textContent = QA_TYPE_LABELS[btn.type] || btn.type;
+    if (btn.type === "openFile" && btn.openWithApp) typeTd.textContent += " (default app)";
+    tr.appendChild(typeTd);
+
+    const valueTd = document.createElement("td");
+    const value = btn.value || "";
+    valueTd.textContent = value.length > 60 ? `${value.slice(0, 60)}…` : value;
+    valueTd.title = value;
+    tr.appendChild(valueTd);
+
+    const labelTd = document.createElement("td");
+    labelTd.textContent = btn.label || "";
+    tr.appendChild(labelTd);
+
+    const orderTd = document.createElement("td");
+    const moveUpBtn = document.createElement("button");
+    moveUpBtn.className = "secondary";
+    moveUpBtn.textContent = "▲";
+    moveUpBtn.title = "Move left/earlier";
+    moveUpBtn.disabled = index === 0;
+    moveUpBtn.style.marginRight = "4px";
+    moveUpBtn.addEventListener("click", () => moveQuickAccessButton(index, index - 1));
+    orderTd.appendChild(moveUpBtn);
+
+    const moveDownBtn = document.createElement("button");
+    moveDownBtn.className = "secondary";
+    moveDownBtn.textContent = "▼";
+    moveDownBtn.title = "Move right/later";
+    moveDownBtn.disabled = index === buttons.length - 1;
+    moveDownBtn.addEventListener("click", () => moveQuickAccessButton(index, index + 1));
+    orderTd.appendChild(moveDownBtn);
+    tr.appendChild(orderTd);
+
+    const actionsTd = document.createElement("td");
+    const editBtn = document.createElement("button");
+    editBtn.className = "secondary";
+    editBtn.textContent = "Edit";
+    editBtn.style.marginRight = "6px";
+    editBtn.addEventListener("click", () => startEditingQuickAccess(btn));
+    actionsTd.appendChild(editBtn);
+
+    const removeBtn = document.createElement("button");
+    removeBtn.className = "secondary";
+    removeBtn.textContent = "Remove";
+    removeBtn.addEventListener("click", async () => {
+      const { quickAccessButtons: current = [] } = await chrome.storage.local.get("quickAccessButtons");
+      const next = current.filter((b) => b.id !== btn.id);
+      await chrome.storage.local.set({ quickAccessButtons: next });
+      if (quickAccessEditingId === btn.id) resetQuickAccessForm();
+      renderQuickAccessList(next);
+    });
+    actionsTd.appendChild(removeBtn);
+    tr.appendChild(actionsTd);
+
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  quickAccessListWrapEl.appendChild(table);
+}
+
+async function moveQuickAccessButton(fromIndex, toIndex) {
+  const { quickAccessButtons: current = [] } = await chrome.storage.local.get("quickAccessButtons");
+  if (toIndex < 0 || toIndex >= current.length) return;
+  const [moved] = current.splice(fromIndex, 1);
+  current.splice(toIndex, 0, moved);
+  await chrome.storage.local.set({ quickAccessButtons: current });
+  renderQuickAccessList(current);
+}
+
+function updateQaValueFieldVisibility() {
+  const isText = qaTypeInput.value === "copyText";
+  const needsNoValue = qaTypeInput.value === "openJobResults";
+  qaValueTextInput.classList.toggle("hidden", !isText || needsNoValue);
+  qaValueUrlInput.classList.toggle("hidden", isText || needsNoValue);
+  qaValueUrlInput.placeholder = qaTypeInput.value === "openFile" ? "/Users/you/Documents/portfolio.pdf" : "https://...";
+  qaOpenWithAppRow.classList.toggle("hidden", qaTypeInput.value !== "openFile");
+}
+qaTypeInput.addEventListener("change", updateQaValueFieldVisibility);
+updateQaValueFieldVisibility();
+
+function startEditingQuickAccess(btn) {
+  quickAccessEditingId = btn.id;
+  qaIconInput.value = btn.icon || "";
+  qaColorInput.value = btn.color || "#2a8f3f";
+  qaTypeInput.value = btn.type || "copyText";
+  updateQaValueFieldVisibility();
+  if (btn.type === "copyText") {
+    qaValueTextInput.value = btn.value || "";
+    qaValueUrlInput.value = "";
+  } else {
+    qaValueUrlInput.value = btn.value || "";
+    qaValueTextInput.value = "";
+  }
+  qaOpenWithAppInput.checked = !!btn.openWithApp;
+  qaLabelInput.value = btn.label || "";
+  addQuickAccessBtn.textContent = "Save changes";
+  cancelQuickAccessEditBtn.classList.remove("hidden");
+  qaIconInput.scrollIntoView({ behavior: "smooth", block: "start" });
+  flash(quickAccessAddStatus, "Editing — change anything above, then Save changes.");
+}
+
+function resetQuickAccessForm() {
+  quickAccessEditingId = null;
+  qaIconInput.value = "";
+  qaValueTextInput.value = "";
+  qaValueUrlInput.value = "";
+  qaOpenWithAppInput.checked = false;
+  qaLabelInput.value = "";
+  addQuickAccessBtn.textContent = "Add button";
+  cancelQuickAccessEditBtn.classList.add("hidden");
+}
+
+cancelQuickAccessEditBtn.addEventListener("click", () => {
+  resetQuickAccessForm();
+  flash(quickAccessAddStatus, "");
+});
+
+addQuickAccessBtn.addEventListener("click", async () => {
+  const icon = qaIconInput.value.trim();
+  const type = qaTypeInput.value;
+  const value = type === "openJobResults" ? "" : (type === "copyText" ? qaValueTextInput.value : qaValueUrlInput.value).trim();
+  if (!icon || (!value && type !== "openJobResults")) {
+    flash(quickAccessAddStatus, "Add at least an icon and a value.", true);
+    return;
+  }
+  const openWithApp = type === "openFile" && qaOpenWithAppInput.checked;
+  const { quickAccessButtons = [] } = await chrome.storage.local.get("quickAccessButtons");
+
+  if (quickAccessEditingId) {
+    const existing = quickAccessButtons.find((b) => b.id === quickAccessEditingId);
+    if (existing) {
+      existing.icon = icon;
+      existing.color = qaColorInput.value;
+      existing.type = type;
+      existing.value = value;
+      existing.openWithApp = openWithApp;
+      existing.label = qaLabelInput.value.trim();
+    }
+    await chrome.storage.local.set({ quickAccessButtons });
+    resetQuickAccessForm();
+    renderQuickAccessList(quickAccessButtons);
+    flash(quickAccessAddStatus, "Saved.");
+    return;
+  }
+
+  quickAccessButtons.push({
+    id: crypto.randomUUID(),
+    icon,
+    color: qaColorInput.value,
+    type,
+    value,
+    openWithApp,
+    label: qaLabelInput.value.trim(),
+  });
+  await chrome.storage.local.set({ quickAccessButtons });
+  qaIconInput.value = "";
+  qaValueTextInput.value = "";
+  qaValueUrlInput.value = "";
+  qaOpenWithAppInput.checked = false;
+  qaLabelInput.value = "";
+  renderQuickAccessList(quickAccessButtons);
+  flash(quickAccessAddStatus, "Added.");
+});
+
 // ---- Prompts ----
 
 function renderPrompts(overrides) {
@@ -1549,7 +2402,18 @@ for (const section of promptSections) {
 
 // ---- Terminal providers (native messaging bridge) ----
 
-function checkBridge(statusEl) {
+async function checkBridge(statusEl) {
+  if ((await chrome.storage.local.get("careerKey")).careerKey) {
+    try {
+      await careerRequest("profile");
+      statusEl.textContent = "Career Desk connected.";
+    } catch (e) { statusEl.textContent = e.message; }
+    return;
+  }
+  if (!chrome.runtime.sendNativeMessage) {
+    statusEl.textContent = "Pair with Career Desk above.";
+    return;
+  }
   statusEl.textContent = "Checking...";
   statusEl.style.color = "";
   // The exact request content doesn't matter here — any response at all

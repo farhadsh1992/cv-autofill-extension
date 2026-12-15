@@ -358,3 +358,15 @@ code {
   padding: 4px 8px;
   font-size: 11px;
 }
+
+.pageHeader { padding:24px 0; letter-spacing:-.04em }
+.tabBar { border-radius:16px; padding:6px; background:var(--panel); gap:4px; flex-wrap:wrap }
+.tabBar .tabBtn { border-radius:11px; padding:10px 13px }
+.tabBar .tabBtn.active, .desk button:not(.secondary) {background:#106b63;color:white}
+.tabPanel section {border-radius:16px;padding:20px;border:1px solid var(--border);margin:16px 0}
+.tabPanel button,.tabPanel input,.tabPanel select,.tabPanel textarea {border-radius:9px}
+.desk { display:grid;gap:14px;line-height:1.5;background:linear-gradient(135deg,#0f908014,transparent) }
+.desk :is(h2,h3,p) {margin:0}
+.desk div {display:flex;gap:8px;flex-wrap:wrap}
+.desk div :is(input,select) {flex:1;min-width:140px;width:auto}
+.desk output {font-size:13px;font-weight:600}

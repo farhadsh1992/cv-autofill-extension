@@ -11,49 +11,68 @@
         <img src="../icons/icon-48.png" alt="" class="popupLogo" />
         <h1>CV AutoFill</h1>
       </div>
-      <button id="openOptions" class="secondary">Setting</button>
+      <button id="openOptions" class="secondary">Settings</button>
     </header>
 
-    <div id="loadedSummary" class="summary"></div>
-
     <section id="fillSection">
+      <div class="eyebrow">APPLICATION</div>
       <button id="autofillBtn" disabled>Autofill this page</button>
-      <p class="muted small">Only fills fields — never clicks Submit. Always review before sending.</p>
     </section>
 
-    <section id="coverLetterSection">
-      <button id="generateBtn" disabled>Generate cover letter for this page</button>
-      <div id="coverLetterResult" class="hidden">
-        <textarea id="coverLetterOutput" rows="10"></textarea>
+    <section id="generateSection">
+      <div class="row rowSplit">
+        <button id="generateBtn" disabled>Generate cover letter</button>
+        <button id="generateCvDocxBtn" disabled>Generate CV</button>
+      </div>
+      <div id="cvDocxResult" class="hidden">
+        <div id="cvDocxSkillCoverage" class="skillCoverage hidden"></div>
+      </div>
+      <div id="jobContextPasteBox" class="hidden">
+        <p class="muted small">
+          Couldn't automatically read this page (it may be blocked or behind a login). Paste the job posting's text
+          below to continue:
+        </p>
+        <textarea id="jobContextPasteInput" rows="6" placeholder="Paste the job posting text here..." spellcheck="false"></textarea>
         <div class="row">
-          <button id="copyBtn" class="secondary">Copy</button>
-          <button id="downloadPdfBtn" class="secondary">Download PDF</button>
-          <button id="downloadCoverLetterDocxBtn" class="secondary">Download Word</button>
-          <button id="insertBtn" class="secondary hidden">Insert into page field</button>
+          <button id="jobContextPasteContinueBtn" class="secondary">Continue</button>
+          <button id="jobContextPasteCancelBtn" class="secondary">Cancel</button>
         </div>
       </div>
     </section>
 
-    <section id="cvDocxSection">
-      <button id="generateCvDocxBtn" disabled>Generate tailored CV (Word)</button>
-      <p class="muted small">Re-emphasizes your real CV content for this job — downloads as a .docx.</p>
-    </section>
+    <hr />
 
     <section id="extrasSection">
+      <div class="eyebrow">TOOLS</div>
       <div class="row">
         <button id="addInfoBtn" class="secondary">Add info</button>
-        <button id="askBtn" class="secondary">Ask AI directly</button>
+        <button id="addToCalendarBtn" class="secondary">Add to Calendar</button>
       </div>
-      <p class="muted small">Ask AI directly is for questions autofill couldn't confidently answer.</p>
+      <div class="row rowSplit">
+        <button id="askBtn" class="secondary">Ask AI</button>
+        <button id="jobSearchBtn" class="secondary" style="background-color: #c93e22">Search Jobs</button>
+      </div>
     </section>
 
+    <hr />
+
     <section id="saveJobSection">
-      <button id="saveJobBtn">Save this job</button>
-      <p class="muted small">
-        Adds this job to your applied-jobs table (Settings → Jobs) and
-        saves an updated Word + JSON file straight to your Downloads
-        folder — no dialog, overwrites the same file each time.
-      </p>
+      <div class="eyebrow">OPPORTUNITIES</div>
+      <button id="discoverDesk">Find matches for T-802</button>
+      <output id="deskStatus" aria-live="polite"></output>
+      <div class="row rowSplit">
+        <button id="saveJobBtn">Save this job</button>
+        <button id="matchScoreBtn" class="secondary">Match Score</button>
+      </div>
+      <hr />
+      <div class="row rowSplit">
+        <button id="reviewQuestionsBtn" class="secondary">Find Questions</button>
+        <button id="findCodeBtn" class="secondary">Find Code</button>
+      </div>
+    </section>
+
+    <section id="quickAccessSection" class="hidden">
+      <div id="quickAccessGrid" class="quickAccessGrid"></div>
     </section>
 
     <div id="status" class="status"></div>
@@ -64,5 +83,6 @@
     <script src="../lib/pdf-writer.js"></script>
     <script src="../lib/docx-writer.js"></script>
     <script src="popup.js"></script>
+  <script src="../shared/desk.js"></script>
   </body>
 </html>

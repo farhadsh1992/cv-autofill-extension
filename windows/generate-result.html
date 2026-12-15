@@ -1,0 +1,270 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Generated result</title>
+    <link rel="stylesheet" href="windows.css" />
+    <style>
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--panel);
+      }
+      .toolbar select {
+        padding: 5px 8px;
+        font-size: 12px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .highlightGroup {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .swatch {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        padding: 0;
+      }
+      .swatch.none {
+        background: var(--bg);
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 20px;
+      }
+      /* A paper-like page look (Word/Google Docs style), independent of the
+         extension's own light/dark theme — a document's page is always
+         white with dark text, regardless of what theme you're browsing in.
+         --page-height/--page-width/--page-margin are set from JS (computed
+         from the real A4 export dimensions, so this preview genuinely
+         matches what Download PDF/Word produce). The "next page" look is a
+         repeating background band (white page, gray gap, repeat) rather
+         than real separate page elements — contenteditable text still
+         flows as one continuous document, this is a visual approximation,
+         not literal pagination — but background-attachment:local keeps the
+         bands aligned to scroll position, so it reads as real pages as you
+         scroll past each one.
+      */
+      #pageCanvas {
+        margin-top: 8px;
+        max-height: 60vh;
+        overflow-y: auto;
+        background: #d9d9dc;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 16px 0;
+      }
+      #resultEditor {
+        box-sizing: border-box;
+        width: var(--page-width, 700px);
+        min-height: var(--page-height, 900px);
+        margin: 0 auto;
+        padding: var(--page-margin, 90px);
+        background-color: #ffffff;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          #ffffff 0,
+          #ffffff var(--page-height, 900px),
+          #d9d9dc var(--page-height, 900px),
+          #d9d9dc calc(var(--page-height, 900px) + var(--page-gap, 24px))
+        );
+        background-size: 100% calc(var(--page-height, 900px) + var(--page-gap, 24px));
+        background-attachment: local;
+        background-repeat: repeat-y;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        color: #1a1a1a;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 11pt;
+        line-height: 1.4;
+      }
+      /* Matches the gap generateRichPdf/generateRichDocx already put
+         *between* paragraphs (pdf-writer.js's 11*1.36*0.5 ≈ 7.5pt,
+         docx-writer.js's spacingAfter: 200 twips = 10pt) — without this the
+         editor showed paragraphs packed tight while the exported PDF/Word
+         had a visible gap between them. A soft line break within one
+         paragraph (Shift+Enter, or a merged valediction+name — see
+         collectRuns/richParagraphsToHtml) is a <br> inside this same div,
+         not a new div, so it never gets this margin. */
+      #resultEditor div {
+        min-height: 1em;
+        margin-bottom: 10pt;
+      }
+      #resultEditor:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: -1px;
+      }
+      #pageEstimate {
+        margin-top: 6px;
+      }
+
+      /* Editor on the left, a live-rendered PDF preview on the right — the
+         preview is the actual compiled PDF (same generateRichPdf the
+         Download PDF button uses), not another approximation of it. */
+      .resultLayout {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+        margin-top: 8px;
+      }
+      .resultLeftCol {
+        flex: 1 1 68%;
+        min-width: 0;
+      }
+      /* 32% instead of the original 45% — 30% narrower, per request; grow:0
+         so it stays at that width rather than stretching back to fill the
+         space, and the editor column (grow:1) takes up the difference. */
+      .resultRightCol {
+        flex: 0 1 32%;
+        min-width: 230px;
+        position: sticky;
+        top: 16px;
+      }
+      .previewHeading {
+        font-size: 13px;
+        margin: 0 0 6px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      #pdfPreviewFrame {
+        width: 100%;
+        height: 60vh;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #d9d9dc;
+      }
+
+      /* Match-score section (CV results only) — same visual language as
+         windows/job-match.html's score card/chips. */
+      .matchScoreHeading {
+        font-size: 14px;
+        margin: 0 0 4px;
+      }
+      #matchScoreSection .scoreCard {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 8px;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+      #matchScoreSection .scoreBadge {
+        flex: 0 0 auto;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        font-weight: 700;
+        color: #fff;
+      }
+      #matchScoreSection .scoreInfo {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      #matchScoreSection .scoreSummary {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      #matchScoreSection .skillsSection {
+        margin-top: 14px;
+      }
+      #matchScoreSection .skillsHeading {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin: 0 0 6px;
+      }
+      #matchScoreSection .chipRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #matchScoreSection .chip {
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        line-height: 1.3;
+      }
+      #matchScoreSection .chip.keyword {
+        background: color-mix(in srgb, var(--accent) 15%, transparent);
+        color: var(--accent);
+        border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="resultTitle">Generated result</h1>
+    <p class="muted" id="resultSubtitle"></p>
+
+    <div class="resultLayout">
+      <div class="resultLeftCol">
+        <div class="toolbar" id="toolbar">
+          <select id="fontSelect" title="Font"></select>
+          <select id="sizeSelect" title="Font size"></select>
+          <button type="button" id="boldBtn" class="swatch" title="Bold" style="font-weight: bold; font-size: 14px">B</button>
+          <div class="highlightGroup" title="Highlight">
+            <button type="button" class="swatch none" data-highlight="none">✕</button>
+          </div>
+        </div>
+
+        <div id="pageCanvas">
+          <div id="resultEditor" contenteditable="true" spellcheck="true"></div>
+        </div>
+        <p class="muted" id="pageEstimate"></p>
+      </div>
+
+      <div class="resultRightCol" id="resultRightCol">
+        <h2 class="previewHeading">PDF preview</h2>
+        <iframe id="pdfPreviewFrame" title="Compiled PDF preview"></iframe>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="copyBtn" class="secondary">Copy</button>
+      <button id="downloadPdfBtn" class="secondary hidden">Download PDF</button>
+      <button id="downloadDocxBtn" class="secondary">Download Word</button>
+      <button id="openGoogleDocBtn" class="secondary">Open in Google Docs</button>
+    </div>
+    <div id="status" class="status"></div>
+
+    <div id="matchScoreSection" class="hidden">
+      <h2 class="matchScoreHeading">Match score for this tailored CV</h2>
+      <div class="scoreCard">
+        <div class="scoreBadge" id="matchScoreBadge">--</div>
+        <div class="scoreInfo">
+          <p class="scoreSummary" id="matchScoreSummary"></p>
+        </div>
+      </div>
+      <div class="skillsSection">
+        <p class="skillsHeading">Top missing keywords for ATS</p>
+        <div class="chipRow" id="matchScoreTopMissingKeywords"></div>
+      </div>
+    </div>
+
+    <script src="../shared/theme.js"></script>
+    <script src="../shared/copy-status.js"></script>
+    <script src="../lib/rich-text.js"></script>
+    <script src="../lib/pdf-writer.js"></script>
+    <script src="../lib/docx-writer.js"></script>
+    <script src="generate-result.js"></script>
+  </body>
+</html>

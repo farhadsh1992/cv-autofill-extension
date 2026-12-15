@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Add to Calendar</title>
+    <link rel="stylesheet" href="windows.css" />
+  </head>
+  <body>
+    <h1>Add to Calendar</h1>
+    <p class="muted">Review and edit what the AI found on this page, then add it to your calendar.</p>
+
+    <div id="pasteBox" class="hidden">
+      <p class="muted" id="pasteReason"></p>
+      <textarea id="pasteText" rows="5" placeholder="Paste the text containing the event details here..." spellcheck="false"></textarea>
+      <div class="row">
+        <button id="extractFromPasteBtn" class="secondary">Find event in pasted text</button>
+      </div>
+      <p class="muted">Or just fill in the fields below by hand.</p>
+    </div>
+
+    <input type="text" id="eventTitle" placeholder="Event title" />
+    <input type="date" id="eventDate" />
+    <div class="row">
+      <input type="time" id="eventStartTime" style="flex: 1" />
+      <input type="time" id="eventEndTime" style="flex: 1" />
+    </div>
+    <input type="text" id="eventLocation" placeholder="Location (optional)" />
+    <textarea id="eventNotes" rows="4" placeholder="Notes (optional)"></textarea>
+
+    <div class="row">
+      <button id="addToGoogleBtn">Add to Google Calendar</button>
+      <button id="addToAppleBtn" class="secondary">Download for Apple Calendar (.ics)</button>
+    </div>
+    <div id="status" class="status"></div>
+
+    <script src="../shared/theme.js"></script>
+    <script src="../shared/copy-status.js"></script>
+    <script src="../lib/calendar.js"></script>
+    <script src="add-calendar-event.js"></script>
+  </body>
+</html>

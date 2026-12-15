@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Review before generating</title>
+    <link rel="stylesheet" href="windows.css" />
+    <style>
+      #jobContextInput {
+        height: 200px;
+      }
+      #extraInfoInput {
+        height: 90px;
+      }
+      h2.sectionHeading {
+        font-size: 13px;
+        margin: 18px 0 0;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Review before generating your cover letter</h1>
+    <p id="message" class="muted"></p>
+
+    <textarea id="jobContextInput" placeholder="Paste the job posting text here..." spellcheck="false"></textarea>
+
+    <h2 class="sectionHeading">Anything else to consider? (optional)</h2>
+    <p class="muted small">
+      Extra notes or instructions for the AI to factor in — e.g. "emphasize my leadership experience" or "keep it
+      under 300 words".
+    </p>
+    <textarea id="extraInfoInput" placeholder="Optional — leave blank to skip" spellcheck="false"></textarea>
+
+    <div class="row">
+      <button id="startGenerateBtn">Generate</button>
+      <button id="cancelBtn" class="secondary">Cancel</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <script src="../shared/theme.js"></script>
+    <script src="job-context-paste.js"></script>
+  </body>
+</html>

@@ -19,6 +19,8 @@
       <button class="tabBtn" data-tab="info">Info</button>
       <button class="tabBtn" data-tab="jobs">Jobs</button>
       <button class="tabBtn" data-tab="academic">Academic</button>
+      <button class="tabBtn" data-tab="quickaccess">Quick Access</button>
+      <button class="tabBtn" data-tab="templates">Templates</button>
       <button class="tabBtn" data-tab="prompts">Prompts</button>
     </nav>
 
@@ -55,10 +57,133 @@
           <button id="resetSaveJobColorBtn" class="secondary">Reset to default</button>
         </div>
       </section>
+
+      <hr />
+
+      <section>
+        <h2>"Add to Calendar" button</h2>
+        <p class="muted">Color, and whether it shows as text or a calendar icon.</p>
+        <div class="row" style="align-items: center">
+          <input type="color" id="calendarButtonColorInput" value="#6a3fbf" />
+          <button id="resetCalendarButtonColorBtn" class="secondary">Reset to default</button>
+        </div>
+        <label class="checkboxRow">
+          <input type="checkbox" id="calendarButtonIconModeInput" />
+          Show a 📅 icon instead of text on the button
+        </label>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>"Find Questions" button</h2>
+        <p class="muted">Color, and whether the button shows in the popup at all.</p>
+        <div class="row" style="align-items: center">
+          <input type="color" id="reviewQuestionsColorInput" value="#2a6fc9" />
+          <button id="resetReviewQuestionsColorBtn" class="secondary">Reset to default</button>
+        </div>
+        <label class="checkboxRow">
+          <input type="checkbox" id="reviewQuestionsVisibleInput" checked />
+          Show this button in the popup
+        </label>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>"Find Code" button</h2>
+        <p class="muted">Color, and whether the button shows in the popup at all.</p>
+        <div class="row" style="align-items: center">
+          <input type="color" id="findCodeColorInput" value="#c93e22" />
+          <button id="resetFindCodeColorBtn" class="secondary">Reset to default</button>
+        </div>
+        <label class="checkboxRow">
+          <input type="checkbox" id="findCodeVisibleInput" checked />
+          Show this button in the popup
+        </label>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>"Match Score" button</h2>
+        <p class="muted">Color, and whether the button shows in the popup at all.</p>
+        <div class="row" style="align-items: center">
+          <input type="color" id="matchScoreColorInput" value="#0e7c7c" />
+          <button id="resetMatchScoreColorBtn" class="secondary">Reset to default</button>
+        </div>
+        <label class="checkboxRow">
+          <input type="checkbox" id="matchScoreVisibleInput" checked />
+          Show this button in the popup
+        </label>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>"Ask AI" button</h2>
+        <p class="muted">Color for the popup's Ask AI button (shown as "Ask ChatGPT"/"Ask Claude" if you've set that up in Options → Ask AI).</p>
+        <div class="row" style="align-items: center">
+          <input type="color" id="askButtonColorInput" value="#5856d6" />
+          <button id="resetAskButtonColorBtn" class="secondary">Reset to default</button>
+        </div>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>Button text colors</h2>
+        <p class="muted">
+          Text color for each of these popup buttons — independent of their background color above.
+        </p>
+        <div id="textColorRows"></div>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>Generate results</h2>
+        <p class="muted">
+          The popup is small and closes as soon as you click away. Turn this
+          on to have "Generate cover letter" and "Generate tailored CV" open
+          their result in a separate window instead, so you can review it
+          comfortably before downloading.
+        </p>
+        <label class="checkboxRow">
+          <input type="checkbox" id="openGenerateInWindowInput" />
+          Open generated cover letters and tailored CVs in a separate window
+        </label>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>Main popup window</h2>
+        <p class="muted">
+          Normally clicking the toolbar icon opens a small popup that closes the instant you click anywhere else — a
+          Chrome behavior with no override. Turn this on to open the same popup as its own window instead, which
+          only closes when you close it (click elsewhere on the page and it stays open).
+        </p>
+        <label class="checkboxRow">
+          <input type="checkbox" id="openPopupAsWindowInput" />
+          Open the main popup as a window that stays open
+        </label>
+      </section>
     </div>
 
     <!-- ==================== AI ==================== -->
     <div class="tabPanel" id="tab-ai">
+      <section class="desk">
+        <h2>Career Desk</h2>
+        <p>Copy your pairing code from T-802 → Jobs. Pairing replaces the active CV with the indexed résumé and adds saved notes, resources and letter text to local SQLite.</p>
+        <div><input id="pairCode" type="password" autocomplete="off" placeholder="Pairing code"><button id="pairDesk">Pair &amp; import CV</button><button id="unpairDesk" class="secondary">Disconnect</button></div>
+        <label><input type="checkbox" id="grounded"> Include ranked private passages in answers and drafts. Your selected provider receives these excerpts.</label>
+        <textarea id="profileText" rows="3" placeholder="Paste your LinkedIn profile text"></textarea>
+        <div><button id="addProfile">Index profile</button><button id="syncSite">Refresh website</button></div>
+        <h3>Ollama models</h3>
+        <div><select id="localModel" aria-label="Local model"></select><input id="modelTag" placeholder="Model tag, e.g. qwen3:4b"><button id="pullModel">Download</button></div>
+        <output id="deskMessage" aria-live="polite">Not paired</output>
+      </section>
       <section>
         <h2>Model per action</h2>
         <p class="muted">
@@ -77,8 +202,11 @@
             <option value="kimi">Kimi (Moonshot)</option>
             <option value="gemini">Gemini (Google)</option>
             <option value="deepseek">DeepSeek</option>
-            <option value="claudeCode">Claude Code (Terminal)</option>
-            <option value="openaiCode">OpenAI Codex (Terminal)</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
           </select>
           <select id="taskModelAutofill" disabled></select>
         </div>
@@ -92,8 +220,11 @@
             <option value="kimi">Kimi (Moonshot)</option>
             <option value="gemini">Gemini (Google)</option>
             <option value="deepseek">DeepSeek</option>
-            <option value="claudeCode">Claude Code (Terminal)</option>
-            <option value="openaiCode">OpenAI Codex (Terminal)</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
           </select>
           <select id="taskModelTailorCv" disabled></select>
         </div>
@@ -107,12 +238,139 @@
             <option value="kimi">Kimi (Moonshot)</option>
             <option value="gemini">Gemini (Google)</option>
             <option value="deepseek">DeepSeek</option>
-            <option value="claudeCode">Claude Code (Terminal)</option>
-            <option value="openaiCode">OpenAI Codex (Terminal)</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
           </select>
           <select id="taskModelCoverLetter" disabled></select>
         </div>
         <input type="text" id="taskModelCoverLetterCustom" placeholder="or type a custom model ID (e.g. gpt-5.6-terra)" disabled />
+        <label class="muted" for="taskProviderExtractEvent" style="display: block; margin-top: 10px">Extract calendar event</label>
+        <div class="row">
+          <select id="taskProviderExtractEvent">
+            <option value="">Active provider</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="kimi">Kimi (Moonshot)</option>
+            <option value="gemini">Gemini (Google)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
+          </select>
+          <select id="taskModelExtractEvent" disabled></select>
+        </div>
+        <input type="text" id="taskModelExtractEventCustom" placeholder="or type a custom model ID (e.g. gpt-5.6-terra)" disabled />
+        <label class="muted" for="taskProviderJobSearch" style="display: block; margin-top: 10px">Search jobs</label>
+        <div class="row">
+          <select id="taskProviderJobSearch">
+            <option value="">Active provider</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="kimi">Kimi (Moonshot)</option>
+            <option value="gemini">Gemini (Google)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
+          </select>
+          <select id="taskModelJobSearch" disabled></select>
+        </div>
+        <input type="text" id="taskModelJobSearchCustom" placeholder="or type a custom model ID (e.g. gpt-5.6-terra)" disabled />
+        <label class="muted" for="taskProviderAnswerQuestions" style="display: block; margin-top: 10px">Answer Questions</label>
+        <div class="row">
+          <select id="taskProviderAnswerQuestions">
+            <option value="">Active provider</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="kimi">Kimi (Moonshot)</option>
+            <option value="gemini">Gemini (Google)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
+          </select>
+          <select id="taskModelAnswerQuestions" disabled></select>
+        </div>
+        <input type="text" id="taskModelAnswerQuestionsCustom" placeholder="or type a custom model ID (e.g. gpt-5.6-terra)" disabled />
+        <label class="muted" for="taskProviderOptimizeCode" style="display: block; margin-top: 10px">Find Code</label>
+        <div class="row">
+          <select id="taskProviderOptimizeCode">
+            <option value="">Active provider</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="kimi">Kimi (Moonshot)</option>
+            <option value="gemini">Gemini (Google)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
+          </select>
+          <select id="taskModelOptimizeCode" disabled></select>
+        </div>
+        <input type="text" id="taskModelOptimizeCodeCustom" placeholder="or type a custom model ID (e.g. gpt-5.6-terra)" disabled />
+        <label class="muted" for="taskProviderLatexCv" style="display: block; margin-top: 10px">Tailor CV (LaTeX)</label>
+        <div class="row">
+          <select id="taskProviderLatexCv">
+            <option value="">Active provider</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="kimi">Kimi (Moonshot)</option>
+            <option value="gemini">Gemini (Google)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
+          </select>
+          <select id="taskModelLatexCv" disabled></select>
+        </div>
+        <input type="text" id="taskModelLatexCvCustom" placeholder="or type a custom model ID (e.g. gpt-5.6-terra)" disabled />
+        <label class="muted" for="taskProviderJobMatchScore" style="display: block; margin-top: 10px">Match Score</label>
+        <div class="row">
+          <select id="taskProviderJobMatchScore">
+            <option value="">Active provider</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="kimi">Kimi (Moonshot)</option>
+            <option value="gemini">Gemini (Google)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
+          </select>
+          <select id="taskModelJobMatchScore" disabled></select>
+        </div>
+        <input type="text" id="taskModelJobMatchScoreCustom" placeholder="or type a custom model ID (e.g. gpt-5.6-terra)" disabled />
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>Preferred websites for job search</h2>
+        <p class="muted">
+          Sites "Search Jobs" should specifically check, in addition to its own general web search — e.g. a company
+          careers page, or a job board you like. Not required.
+        </p>
+        <input type="text" id="jobSitesInput" placeholder="e.g. https://boards.greenhouse.io/... or a domain" />
+        <div class="row">
+          <button id="addJobSiteBtn">Add site</button>
+          <span id="jobSitesAddStatus" class="muted"></span>
+        </div>
+        <div id="jobSitesListWrap" style="margin-top: 12px"></div>
       </section>
 
       <hr />
@@ -152,14 +410,16 @@
           <option value="kimi">Kimi (Moonshot)</option>
           <option value="gemini">Gemini (Google)</option>
           <option value="deepseek">DeepSeek</option>
-          <option value="claudeCode">Claude Code (Terminal)</option>
-          <option value="openaiCode">OpenAI Codex (Terminal)</option>
+          <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+          <option value="openaiCode">ChatGPT · Codex CLI</option>
         </select>
         <p class="muted" style="margin-top: 6px">
           Kimi and DeepSeek don't support reading uploaded PDF files directly —
           for CV/cover letter/document PDF uploads, switch to OpenAI, Anthropic,
-          or Gemini first. The two Terminal providers don't support PDF uploads
-          either.
+          or Gemini first. Career Desk imports your indexed résumé directly.
         </p>
       </section>
 
@@ -258,15 +518,7 @@
       <section>
         <h2>Terminal providers</h2>
         <p class="muted">
-          These two don't use an API key at all — they run through the
-          <code>claude</code>/<code>codex</code> CLI already logged into your
-          Mac's Terminal (your Pro/Max or Plus/Pro/Team subscription), via a
-          small native messaging bridge to the companion Mac app's own
-          executable. A browser extension can't run a terminal or install
-          anything itself, so this needs a one-time setup step outside the
-          browser — see below. Chrome and Firefox only; Safari and Orion
-          don't support this kind of bridge.
-        </p>
+          Pair with Career Desk above for Orion. Claude uses the primary or second local login. Codex uses your ChatGPT login. These services receive the prompt and included documents. Chrome and Firefox can also use the legacy native bridge for the primary accounts.</p>
       </section>
 
       <details>
@@ -296,7 +548,7 @@
       </details>
 
       <details>
-        <summary>OpenAI Codex (Terminal)</summary>
+        <summary>ChatGPT · Codex CLI</summary>
         <p class="muted">No API key — uses whatever account is logged into the <code>codex</code> CLI.</p>
         <div class="row">
           <button id="checkCodexBridgeBtn" class="secondary" type="button">Check bridge</button>
@@ -321,6 +573,22 @@
         <button id="save">Save</button>
         <span id="saveStatus" class="muted"></span>
       </div>
+
+      <hr />
+
+      <section>
+        <h2>Apify (page text extraction)</h2>
+        <p class="muted">
+          "Find Questions" uses Apify's Website Content Crawler to fetch and clean the current page's text (instead
+          of reading it directly out of the tab), then asks the AI to find questions in that text. Needs your own
+          Apify API token — get one at
+          <a href="https://console.apify.com/settings/integrations" target="_blank" rel="noopener">console.apify.com/settings/integrations</a
+          >. The page URL and its extracted text pass through Apify's servers, in addition to whichever AI provider
+          you've configured above.
+        </p>
+        <input type="password" id="apifyApiTokenInput" placeholder="apify_api_..." autocomplete="off" />
+        <label class="checkboxRow"><input type="checkbox" id="showApifyTokenInput" /> Show token</label>
+      </section>
     </div>
 
     <!-- ==================== Ask AI ==================== -->
@@ -328,7 +596,7 @@
       <section>
         <h2>Model</h2>
         <p class="muted">
-          Which provider and model the "Ask AI directly" chat window uses.
+          Which provider and model the "Ask AI" chat window uses.
           Leave as "Active provider" to just follow the provider selected in
           the AI tab. Saves as soon as you change it.
         </p>
@@ -340,8 +608,11 @@
             <option value="kimi">Kimi (Moonshot)</option>
             <option value="gemini">Gemini (Google)</option>
             <option value="deepseek">DeepSeek</option>
-            <option value="claudeCode">Claude Code (Terminal)</option>
-            <option value="openaiCode">OpenAI Codex (Terminal)</option>
+            <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+            <option value="openaiCode">ChatGPT · Codex CLI</option>
           </select>
           <select id="taskModelAsk" disabled></select>
         </div>
@@ -351,14 +622,52 @@
       <hr />
 
       <section>
+        <h2>Web search</h2>
+        <p class="muted">
+          Let Ask AI search the web when your saved info doesn't have the
+          answer — e.g. "what's the average salary for this role" isn't
+          something your CV would know, but a search can. It always checks
+          your own saved info first, and only searches for things that
+          genuinely need outside information — never for anything personal
+          about you, which should only ever come from your own data. Only
+          works when Ask AI's provider (above) is set to OpenAI or Anthropic
+          — Kimi, DeepSeek, Gemini, and the terminal-based providers don't
+          support this here.
+        </p>
+        <label class="checkboxRow">
+          <input type="checkbox" id="askWebSearchInput" />
+          Allow Ask AI to search the web
+        </label>
+      </section>
+
+      <hr />
+
+      <section>
         <h2>Chat window position</h2>
-        <p class="muted">Where "Ask AI directly" opens on your screen.</p>
+        <p class="muted">Where "Ask AI" opens on your screen.</p>
         <select id="askWindowPosition">
           <option value="center">Center</option>
           <option value="top-left">Top left</option>
           <option value="top-right">Top right</option>
           <option value="bottom-left">Bottom left</option>
           <option value="bottom-right">Bottom right</option>
+        </select>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>"Ask AI" button destination</h2>
+        <p class="muted">
+          By default the popup's "Ask AI" button opens this extension's own
+          chat window. Switch it to open ChatGPT or Claude instead — as a
+          small popup window, same as the built-in chat — and the button's
+          label changes to match.
+        </p>
+        <select id="askExternalModeInput">
+          <option value="">Ask AI (this extension's own chat)</option>
+          <option value="chatgpt">ChatGPT (chatgpt.com)</option>
+          <option value="claude">Claude (claude.ai)</option>
         </select>
       </section>
 
@@ -392,11 +701,15 @@
     <div class="tabPanel" id="tab-info">
       <section>
         <h2>Your CV</h2>
-        <p class="muted">Upload a PDF or Word (.docx) file, or paste plain text. Re-uploading replaces the saved CV.</p>
+        <p class="muted">
+          Upload a PDF or Word (.docx) file, or paste plain text — select
+          several files at once, or upload again later, and the AI merges
+          each new one into your saved CV instead of replacing it.
+        </p>
         <div class="row">
           <label class="fileBtn">
-            Upload PDF / .docx / .txt
-            <input type="file" id="cvFile" accept=".pdf,.docx,.txt" hidden />
+            Upload PDF / .docx / .txt (select several to merge)
+            <input type="file" id="cvFile" accept=".pdf,.docx,.txt" multiple hidden />
           </label>
           <span id="cvFileStatus" class="muted"></span>
         </div>
@@ -576,11 +889,14 @@
           <option value="kimi">Kimi (Moonshot)</option>
           <option value="gemini">Gemini (Google)</option>
           <option value="deepseek">DeepSeek</option>
-          <option value="claudeCode">Claude Code (Terminal)</option>
-          <option value="openaiCode">OpenAI Codex (Terminal)</option>
+          <option value="claudeCode">Claude CLI · primary</option>
+            <option value="claudeSecond">Claude CLI · second</option>
+            <option value="apple">Apple Intelligence</option>
+            <option value="ollama">Ollama · local</option>
+          <option value="openaiCode">ChatGPT · Codex CLI</option>
         </select>
 
-        <label class="muted" for="jobsFileName" style="display: block; margin-top: 10px">File name (used for both .docx and .json)</label>
+        <label class="muted" for="jobsFileName" style="display: block; margin-top: 10px">File name (used for .docx, .xlsx, and .json)</label>
         <input type="text" id="jobsFileName" placeholder="applied jobs" />
 
         <div class="row">
@@ -603,9 +919,34 @@
         </p>
         <div class="row">
           <button id="exportJobsBtn" class="secondary">Export Word + JSON</button>
+          <button id="exportJobsXlsxBtn" class="secondary">Update Excel (.xlsx)</button>
           <span id="jobsExportStatus" class="muted"></span>
         </div>
         <div id="jobsTableWrap" style="margin-top: 12px"></div>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>Sync from Gmail</h2>
+        <p class="muted">
+          Searches your Gmail for job-application emails from the last 90
+          days (LinkedIn, Indeed, and direct/ATS senders like Ashby,
+          Greenhouse, Lever, Workday, etc.), and builds a color-coded Excel
+          tracker (Source, Job Title, Company, Location, Date Applied,
+          Status, Notes) straight to your Downloads folder — no dialog,
+          overwrites the same file each time. Title/company/status are
+          extracted with pattern-matching, not a perfect reader, so a few
+          rows may need a manual fix afterward. Requires one-time Gmail
+          sign-in (read-only access) the first time you click it. Chrome
+          only — Firefox, Safari, and Orion don't support the sign-in API
+          this relies on.
+        </p>
+        <div class="row">
+          <button id="syncGmailJobsBtn" class="secondary">Update Excel from Gmail</button>
+          <button id="openGmailJobsXlsxBtn" class="secondary">Open Excel file</button>
+          <span id="gmailJobsSyncStatus" class="muted"></span>
+        </div>
       </section>
     </div>
 
@@ -690,6 +1031,159 @@
       </section>
     </div>
 
+    <!-- ==================== Quick Access ==================== -->
+    <div class="tabPanel" id="tab-quickaccess">
+      <section>
+        <h2>Quick Access</h2>
+        <p class="muted">
+          Small icon-only buttons shown in the popup. Each one either copies a
+          saved snippet of text or a link to your clipboard, so you can paste
+          it into a form field you're filling out, opens a local file on this
+          Mac (e.g. a portfolio PDF you reference often), or opens your saved
+          job search results. Opening a local file needs "Allow access to
+          file URLs" turned on for this extension in chrome://extensions.
+        </p>
+
+        <div class="row">
+          <button type="button" id="qaAddJobResultsBtn" class="secondary">💼 Add "Saved Jobs" button</button>
+        </div>
+
+        <hr />
+
+        <input type="text" id="qaIconInput" placeholder="Icon — e.g. 📄" />
+        <p class="muted" style="margin: 4px 0 0">Or pick one:</p>
+        <div class="row" id="qaIconSuggestions" style="flex-wrap: wrap; gap: 4px; margin-top: 4px"></div>
+
+        <p class="muted" style="margin: 8px 0 0">Or a brand logo (uses that site's own favicon):</p>
+        <div class="row" id="qaBrandIconSuggestions" style="flex-wrap: wrap; gap: 4px; margin-top: 4px"></div>
+
+        <p class="muted" style="margin: 8px 0 0">Or any other website's icon:</p>
+        <div class="row" style="margin-top: 4px">
+          <input type="text" id="qaCustomFaviconInput" placeholder="e.g. researchgate.net or https://example.com" style="flex: 1" />
+          <button type="button" id="qaUseCustomFaviconBtn" class="secondary">Use this site's icon</button>
+        </div>
+
+        <div class="row">
+          <input type="color" id="qaColorInput" value="#2a8f3f" />
+          <select id="qaTypeInput" style="flex: 1">
+            <option value="copyText">Copy text</option>
+            <option value="copyLink">Copy a link</option>
+            <option value="openFile">Open a local file</option>
+            <option value="openJobResults">Open saved jobs</option>
+          </select>
+        </div>
+        <textarea id="qaValueTextInput" rows="3" placeholder="Text to copy"></textarea>
+        <input type="text" id="qaValueUrlInput" class="hidden" placeholder="https://..." />
+        <label class="checkboxRow hidden" id="qaOpenWithAppRow">
+          <input type="checkbox" id="qaOpenWithAppInput" />
+          Open with the file's default application (e.g. Word, Excel, Preview) instead of viewing it in a browser tab
+        </label>
+        <input type="text" id="qaLabelInput" placeholder="Label (optional) — shown as a tooltip" />
+        <div class="row">
+          <button id="addQuickAccessBtn">Add button</button>
+          <button id="cancelQuickAccessEditBtn" class="secondary hidden">Cancel</button>
+          <span id="quickAccessAddStatus" class="muted"></span>
+        </div>
+
+        <hr />
+
+        <div id="quickAccessListWrap" style="margin-top: 12px"></div>
+      </section>
+    </div>
+
+    <!-- ==================== Templates ==================== -->
+    <div class="tabPanel" id="tab-templates">
+      <section>
+        <h2>Output format</h2>
+        <p class="muted">
+          Word is the built-in from-scratch writer (unchanged, works offline). LaTeX fills in your own uploaded .tex
+          template below and compiles it to a real PDF.
+        </p>
+        <label class="muted" style="display: block; margin-top: 8px">CV format</label>
+        <select id="cvFormatInput">
+          <option value="word">Word</option>
+          <option value="latex">LaTeX</option>
+        </select>
+        <label class="muted" style="display: block; margin-top: 10px">Cover letter format</label>
+        <select id="coverLetterFormatInput">
+          <option value="word">Word</option>
+          <option value="latex">LaTeX</option>
+        </select>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>LaTeX compile engine</h2>
+        <p class="muted">How the filled-in .tex source actually gets turned into a PDF.</p>
+        <select id="latexCompileEngineInput">
+          <option value="remote">Remote (latex.ytotech.com) — default</option>
+          <option value="wasm">In-browser (WASM)</option>
+        </select>
+        <p class="muted" id="latexRemoteNote" style="margin-top: 6px">
+          Sends the filled-in .tex source (and any template image files) to a public LaTeX compilation service to
+          render the PDF — one more third party sees this text, in addition to whichever AI provider you've already
+          configured for generating it.
+        </p>
+        <div
+          id="latexWasmNote"
+          class="hidden"
+          style="margin-top: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); font-size: 12px; line-height: 1.5"
+        >
+          Not bundled with this extension — a real in-browser LaTeX engine is a very large download (tens of MB+),
+          so it isn't shipped automatically. To actually use one here, you'd need to self-host an engine like
+          <a href="https://github.com/TeXlyre/texlyre-busytex" target="_blank" rel="noopener">TeXlyre/BusyTeX</a>
+          or <a href="https://www.swiftlatex.com/" target="_blank" rel="noopener">SwiftLaTeX</a> and wire this
+          extension up to call it — this option is a placeholder for that until it's built. Compiling will fail with
+          an explanation while this is selected; switch back to "Remote" to actually compile in the meantime.
+        </div>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>LaTeX CV template</h2>
+        <p class="muted" id="latexCvTemplateStatus">Using the built-in default template.</p>
+        <div class="row" style="flex-wrap: wrap; align-items: center">
+          <label class="fileBtn">Upload .tex file<input type="file" id="latexCvTexInput" accept=".tex" hidden /></label>
+          <label class="fileBtn"
+            >Upload asset file(s) (photo, .cls, fonts, .bib, ...)<input
+              type="file"
+              id="latexCvAssetsInput"
+              accept="image/*,.cls,.sty,.bib,.bst,.otf,.ttf,.ttc,.cfg,.def"
+              multiple
+              hidden
+          /></label>
+          <button id="resetLatexCvTemplateBtn" class="secondary">Reset to default</button>
+        </div>
+        <p class="muted" style="margin-top: 6px">
+          Tags this extension fills in automatically, deterministically from your saved CV data (no AI involved):
+          &lt;&lt;FULL_NAME&gt;&gt;, &lt;&lt;PHONE&gt;&gt;, &lt;&lt;EMAIL&gt;&gt;, &lt;&lt;WEBSITE_URL&gt;&gt;/&lt;&lt;WEBSITE_LABEL&gt;&gt;,
+          &lt;&lt;LINKEDIN_URL&gt;&gt;/&lt;&lt;LINKEDIN_LABEL&gt;&gt;, &lt;&lt;GITHUB_URL&gt;&gt;/&lt;&lt;GITHUB_LABEL&gt;&gt;, and
+          &lt;&lt;EDUCATION&gt;&gt;. AI-tailored per job: &lt;&lt;TITLE&gt;&gt;, &lt;&lt;SUMMARY&gt;&gt;, &lt;&lt;SKILLS&gt;&gt;,
+          &lt;&lt;CORE_SKILLS&gt;&gt;, &lt;&lt;EXPERIENCE&gt;&gt; (its prompt is under Prompts → "Tailor CV (LaTeX)"). Add these
+          tags to your own .tex file to wire it up the same way — everything else in the file (patents, publications,
+          languages, styling, etc.) is left exactly as you wrote it, never touched.
+        </p>
+      </section>
+
+      <hr />
+
+      <section>
+        <h2>LaTeX cover letter template</h2>
+        <p class="muted" id="latexCoverLetterTemplateStatus">Using the built-in default template.</p>
+        <div class="row" style="flex-wrap: wrap; align-items: center">
+          <label class="fileBtn">Upload .tex file<input type="file" id="latexCoverLetterTexInput" accept=".tex" hidden /></label>
+          <button id="resetLatexCoverLetterTemplateBtn" class="secondary">Reset to default</button>
+        </div>
+        <p class="muted" style="margin-top: 6px">
+          Tags filled in automatically: &lt;&lt;FULL_NAME&gt;&gt;, &lt;&lt;PHONE&gt;&gt;, &lt;&lt;EMAIL&gt;&gt;,
+          &lt;&lt;WEBSITE_URL&gt;&gt;/&lt;&lt;WEBSITE_LABEL&gt;&gt; (from your saved CV data), &lt;&lt;DATE&gt;&gt; (today's date),
+          and &lt;&lt;BODY&gt;&gt; (the AI-written letter text, same prompt as the Word version — "Generate cover letter").
+        </p>
+      </section>
+    </div>
+
     <!-- ==================== Prompts ==================== -->
     <div class="tabPanel" id="tab-prompts">
       <section>
@@ -705,7 +1199,20 @@
 
       <section class="promptSection" data-prompt-key="cvSchema">
         <h3>Parse CV</h3>
-        <p class="muted">Used whenever a CV is uploaded or pasted, to extract it into structured fields.</p>
+        <p class="muted">Used the first time a CV is uploaded or pasted (no saved CV yet), to extract it into structured fields.</p>
+        <textarea class="promptTextarea" rows="10" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="cvMerge">
+        <h3>Parse CV (merge with existing)</h3>
+        <p class="muted">Used every time after the first — uploading another CV merges it into what's already saved instead of replacing it.</p>
         <textarea class="promptTextarea" rows="10" spellcheck="false"></textarea>
         <div class="row" style="margin-top: 6px">
           <button class="promptSaveBtn">Save</button>
@@ -781,9 +1288,26 @@
 
       <hr />
 
+      <section class="promptSection" data-prompt-key="latexCvFill">
+        <h3>Tailor CV (LaTeX)</h3>
+        <p class="muted">
+          Used when Options → Templates → CV format is set to LaTeX. Fills in only the AI-tailored tags (title,
+          summary, skills, experience) — contact info and education come from your saved CV data directly, not this
+          prompt.
+        </p>
+        <textarea class="promptTextarea" rows="10" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
       <section class="promptSection" data-prompt-key="ask">
         <h3>Ask AI</h3>
-        <p class="muted">Used by the "Ask AI directly" popup window.</p>
+        <p class="muted">Used by the "Ask AI" popup window.</p>
         <textarea class="promptTextarea" rows="8" spellcheck="false"></textarea>
         <div class="row" style="margin-top: 6px">
           <button class="promptSaveBtn">Save</button>
@@ -817,14 +1341,126 @@
           <span class="promptStatus muted"></span>
         </div>
       </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="eventExtract">
+        <h3>Add to Calendar</h3>
+        <p class="muted">Used by "Add to Calendar", to find an event/date on the current page.</p>
+        <textarea class="promptTextarea" rows="6" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="jobSearch">
+        <h3>Search Jobs</h3>
+        <p class="muted">Used by the "Search Jobs" popup button, to find and filter matching job postings.</p>
+        <textarea class="promptTextarea" rows="10" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="pageQuestions">
+        <h3>Answer Questions — find questions on page</h3>
+        <p class="muted">Used by "Answer Questions", to find the open-ended questions on the current page.</p>
+        <textarea class="promptTextarea" rows="6" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="answerPageQuestion">
+        <h3>Answer Questions — answer one question</h3>
+        <p class="muted">Used when you click "Answer" on a question in the Page questions window.</p>
+        <textarea class="promptTextarea" rows="6" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="findBasicProcessorCode">
+        <h3>Find Code — find basic_processor on page</h3>
+        <p class="muted">Used by the "Find Code" popup button, to find Python code defining a basic_processor function on the current page.</p>
+        <textarea class="promptTextarea" rows="6" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="optimizeBasicProcessor">
+        <h3>Find Code — faster version</h3>
+        <p class="muted">Used when you click "Answer" on a code snippet in the Page code window.</p>
+        <textarea class="promptTextarea" rows="6" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="jobMatchScore">
+        <h3>Match Score</h3>
+        <p class="muted">Used by the "Match Score" popup button, to score how well the current page's job posting fits your CV.</p>
+        <textarea class="promptTextarea" rows="6" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="promptSection" data-prompt-key="pageCopyClean">
+        <h3>Clean page copy (Ask ChatGPT/Claude)</h3>
+        <p class="muted">
+          Used when opening "Ask ChatGPT"/"Ask Claude" in external mode, to turn the current page's text into a
+          tidy reference before it's saved as the pinned "copy page" task.
+        </p>
+        <textarea class="promptTextarea" rows="6" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 6px">
+          <button class="promptSaveBtn">Save</button>
+          <button class="promptResetBtn secondary">Reset to default</button>
+          <span class="promptStatus muted"></span>
+        </div>
+      </section>
     </div>
 
     <script src="../shared/theme.js"></script>
     <script src="../shared/copy-status.js"></script>
     <script src="../shared/prompts.js"></script>
     <script src="../shared/models.js"></script>
+    <script src="../shared/latex-templates.js"></script>
     <script src="../lib/docx.js"></script>
     <script src="../lib/docx-writer.js"></script>
+    <script src="../lib/xlsx-writer.js"></script>
+    <script src="../lib/gmail-jobs-sync.js"></script>
     <script src="options.js"></script>
+    <script src="../shared/desk.js"></script>
+    <script src="desk.js"></script>
   </body>
 </html>

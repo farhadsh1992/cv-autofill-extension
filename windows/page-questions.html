@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Page questions</title>
+    <link rel="stylesheet" href="windows.css" />
+    <style>
+      .questionCard {
+        margin-top: 10px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--panel);
+      }
+      .questionText {
+        font-weight: 600;
+        line-height: 1.4;
+        margin-bottom: 8px;
+      }
+      .questionActions {
+        display: flex;
+        gap: 8px;
+      }
+      .answerBox {
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Page questions</h1>
+    <p class="muted">Open-ended questions found on this page. Remove ones you don't need, or have the AI answer them.</p>
+
+    <div class="row" style="align-items: center; flex-wrap: wrap">
+      <select id="questionsModelProviderInput" title="Provider">
+        <option value="">Active provider</option>
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic (Claude)</option>
+        <option value="kimi">Kimi (Moonshot)</option>
+        <option value="gemini">Gemini (Google)</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="claudeCode">Claude Code (Terminal)</option>
+        <option value="openaiCode">OpenAI Codex (Terminal)</option>
+      </select>
+      <select id="questionsModelModelInput" title="Model" disabled></select>
+      <input type="text" id="questionsModelCustomInput" placeholder="or a custom model ID" style="width: 160px" disabled />
+      <button id="reviewAgainBtn">Find Questions</button>
+    </div>
+    <p class="muted" style="margin-top: 2px">
+      Same setting as Options → AI → "Answer Questions" — changing it here changes it there too.
+    </p>
+
+    <div id="questionsListWrap"></div>
+    <div id="status" class="status"></div>
+
+    <script src="../shared/theme.js"></script>
+    <script src="../shared/copy-status.js"></script>
+    <script src="../shared/models.js"></script>
+    <script src="page-questions.js"></script>
+  </body>
+</html>
