@@ -692,3 +692,13 @@ Chromium doesn't apply its own forced-dark heuristics on top).
 ## License
 
 [MIT](LICENSE)
+
+### B 2.0.10 and later
+
+Autofill makes one AI mapping request for the page. Local JavaScript matches dropdown labels, waits for suggestions and checks for visible skill tags. It skips ambiguous choices. Review the report before submitting, especially on custom widgets.
+
+Settings → Info includes Backup and GitHub updates. A backup contains personal records, prompts, model routing, private API keys, Career Desk pairing and weekly check preferences. Browser permissions, active windows, temporary actions and external databases stay separate. Only import a trusted file.
+
+Weekly checks use the public GitHub latest release endpoint. A newer stable vX.Y.Z tag prompts you in the popup. Use Check for updates for a manual check. View release works without the Mac helper.
+
+For a local development Mac with Orion pointing at this checkout and the existing signed Safari wrapper in ~/Applications, run `bash scripts/setup-updater.sh` from the repository root. Update on this Mac opens a confirmation dialog. After approval the helper fast-forwards a clean main branch to the selected GitHub tag, backs up the old Safari app and signs the updated resources using the same installed development certificate. Restart Safari and reload the extension in Orion. The helper requires Git, signing tools and the original signing identity. Re-run setup after moving the checkout or changing helper scripts.

@@ -859,13 +859,13 @@
       <section id="backupSection">
         <h2>Backup</h2>
         <p class="muted">
-          Export downloads a single JSON file with everything: CV, cover letter,
-          notes, addresses, resources, CV style, and your API keys for all four
-          providers — enough to fully restore this extension after a reinstall or
-          on a new browser via Import. <strong>This file contains your API keys in
-          plain text — keep it somewhere private (not a public folder, not a
-          GitHub repo, not shared with anyone) and never commit it anywhere.</strong>
-          To "update" a backup, just export again over the same file.
+          Export your profile, documents, saved records, prompts, appearance,
+          AI preferences and update settings as one JSON file. Import replaces
+          matching entries and keeps settings absent from older backups.
+          <strong>Backups contain plaintext API keys and Career Desk pairing
+          credentials. Store them privately and only import files you trust.</strong>
+          Browser permissions, temporary tasks and the external Career Desk
+          database are separate.
         </p>
         <p class="muted">
           New install? If you have a backup.json from a previous install (or
@@ -877,10 +877,21 @@
           <button id="exportBackupBtn" class="secondary">Export backup</button>
           <label class="fileBtn">
             Import backup
-            <input type="file" id="importBackupInput" accept=".json,application/json" hidden />
+            <input type="file" id="importBackupInput" hidden />
           </label>
           <span id="backupStatus" class="muted"></span>
         </div>
+      </section>
+      <section id="updates">
+        <h2>GitHub updates · <span id="buildVersion"></span></h2>
+        <label><input id="weeklyUpdates" type="checkbox" /> Check GitHub weekly and ask before installing</label>
+        <div class="row">
+          <button id="checkRelease" class="secondary">Check for updates</button>
+          <a id="installRelease" hidden>Update on this Mac</a>
+          <a id="viewRelease" target="_blank" rel="noopener noreferrer" hidden>View release</a>
+        </div>
+        <p id="releaseStatus" class="muted" role="status"></p>
+        <p class="muted">Update on this Mac requires the local CV AutoFill Updater. After installation, reload the unpacked extension in Orion and reopen Safari.</p>
       </section>
     </div>
 

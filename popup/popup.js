@@ -383,15 +383,15 @@ async function handleAutofill() {
       return;
     }
 
-    const [{ result: filledCount }] = await chrome.scripting.executeScript({
+    const [{ result: report }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: fillFormsInPage,
       args: [answers],
     });
 
-    const skipped = fields.length - filledCount;
+    const skipped = fields.length - report.filled;
     setStatus(
-      `Filled ${filledCount} field(s).${skipped > 0 ? ` ${skipped} left for you to complete.` : ""} Review everything before you submit.`
+      `Verified ${report.filled} field(s). ${report.skills} skills added. ${report.failed.length ? "Check " + report.failed.join(", ") + "." : ""}${skipped > 0 ? ` ${skipped} left for you to complete.` : ""} Review everything before you submit.`
     );
   } catch (err) {
     setStatus(err.message, true);
@@ -883,6 +883,14 @@ function scanFormsInPage() {
     }
     const aria = el.getAttribute("aria-label");
     if (aria) return aria.trim();
+    const ids = el.getAttribute("aria-labelledby");
+    if (ids) {
+      const label = ids.split(/\s+/).map(id => document.getElementById(id)?.innerText).filter(Boolean).join(" ");
+      if (label) return label;
+    }
+    const group = el.closest('[data-automation-id^="formField"], [role="group"]');
+    const caption = group?.querySelector("label,legend")?.innerText;
+    if (caption) return caption;
     const describedBy = el.getAttribute("aria-describedby");
     if (describedBy) {
       const d = document.getElementById(describedBy);
@@ -908,58 +916,126 @@ function scanFormsInPage() {
 
   const SKIP_TYPES = new Set(["hidden", "password", "file", "submit", "button", "image", "reset", "checkbox", "radio"]);
 
-  const elements = Array.from(document.querySelectorAll("input, textarea, select")).filter((el) => {
-    if (el.disabled || el.readOnly) return false;
-    if (SKIP_TYPES.has((el.type || "").toLowerCase())) return false;
-    return isVisible(el);
-  });
-
-  elements.forEach((el, i) => el.setAttribute("data-cv-autofill-idx", String(i)));
-
-  return elements.map((el, i) => ({
-    index: i,
-    tag: el.tagName.toLowerCase(),
-    type: el.type || "text",
-    name: el.name || "",
-    id: el.id || "",
-    label: getLabelText(el),
-    options: el.tagName.toLowerCase() === "select" ? Array.from(el.options).map((o) => o.text.trim()) : undefined,
-  }));
+  document.querySelectorAll("[data-cv-autofill-idx]").forEach(el => el.removeAttribute("data-cv-autofill-idx"));
+  const widgets = '[role="combobox"],[aria-haspopup="listbox"],[data-automation-id="selectWidget"]';
+  const fields = [];
+  for (const el of document.querySelectorAll("input,textarea,select," + widgets)) {
+    if (!isVisible(el) || el.disabled || el.matches('[aria-disabled="true"],[type="submit"],[type="reset"]')) continue;
+    const native = el.matches("select");
+    const combo = !native && (el.matches(widgets) || el.hasAttribute("aria-autocomplete") ||
+      el.closest('[role="combobox"],[data-automation-id="multiSelectContainer"]'));
+    if (!native && !el.matches("input,textarea") &&
+        (el.querySelector("input,select") || el.type === "submit" && el.form)) continue;
+    if (SKIP_TYPES.has(el.type) && !(combo && el.matches("button"))) continue;
+    if ((!combo && el.readOnly) || (native && el.multiple)) continue;
+    const label = getLabelText(el);
+    const skills = el.matches("input") && /\bskills?\b/i.test([label, el.placeholder, el.name, el.id].join(" ")) &&
+      (combo || el.closest('[class*="tags" i],[class*="token" i]') || /enter|keyword|add skill/i.test(el.placeholder));
+    if (el.matches("input,textarea") && el.value.trim()) continue;
+    const index = fields.length;
+    el.setAttribute("data-cv-autofill-idx", index);
+    fields.push({
+      index, label, name: el.name || "", id: el.id, tag: el.localName,
+      type: skills ? "skills" : combo ? "combobox" : el.type,
+      options: native ? Array.from(el.options).filter(o => !o.disabled).map(o => o.text.trim()) : undefined
+    });
+  }
+  return fields;
 }
 
-function fillFormsInPage(answers) {
-  function setNativeValue(el, value) {
-    const proto = Object.getPrototypeOf(el);
-    const desc = Object.getOwnPropertyDescriptor(proto, "value");
-    if (desc && desc.set) {
-      desc.set.call(el, value);
-    } else {
-      el.value = value;
+async function fillFormsInPage(answers) {
+  const report = { filled: 0, skills: 0, failed: [] };
+  const norm = s => String(s ?? "").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  async function waitFor(test) {
+    for (let n = 0; n < 20; n++) {
+      if (test()) return true;
+      await sleep(100);
     }
+    return false;
   }
-
-  let filled = 0;
-  for (const { index, value } of answers) {
-    const el = document.querySelector(`[data-cv-autofill-idx="${index}"]`);
-    if (!el || value == null || String(value).trim() === "") continue;
-
-    if (el.tagName.toLowerCase() === "select") {
-      const opt = Array.from(el.options).find((o) => o.text.trim() === value || o.value === value);
-      if (opt) {
-        el.value = opt.value;
-        el.dispatchEvent(new Event("change", { bubbles: true }));
-        filled++;
-      }
-      continue;
-    }
-
-    setNativeValue(el, value);
+  function write(el, value) {
+    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")?.set;
+    if (!setter) return;
+    setter.call(el, value);
     el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-    el.dispatchEvent(new Event("blur", { bubbles: true }));
-    filled++;
   }
-  return filled;
+  const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
+  const listSelector = '[role="listbox"],[data-automation-id="promptOptions"]';
+  function list(el, group) {
+    const owner = el.closest("[aria-controls],[aria-owns]") || el;
+    const ids = owner.getAttribute("aria-controls") || owner.getAttribute("aria-owns");
+    if (ids) return ids.split(/\s+/).map(id => document.getElementById(id)).find(l => l && visible(l));
+    const local = [...group.querySelectorAll(listSelector)].filter(visible);
+    if (local.length) return local.length === 1 ? local[0] : null;
+    const open = [...document.querySelectorAll(listSelector)].filter(visible);
+    return open.length === 1 && (document.activeElement === el || el.getAttribute("aria-expanded") === "true") ? open[0] : null;
+  }
+  async function choose(el, value, skills) {
+    const group = el.closest('[data-automation-id^="formField"],[data-automation-id="multiSelectContainer"],[role="group"],[class*="tags" i]') || el.parentElement;
+    const token = () => [...group.querySelectorAll('[data-automation-id="selectedItem"],[data-automation-id="selectedItemList"] li,[class*="chip" i],[class*="multiValue"],[class*="tag" i], [data-value], [role="listitem"]')]
+      .some(t => !t.closest(listSelector) && visible(t) && [t.innerText,t.dataset.value,t.getAttribute("aria-label")].some(s => norm(s).replace(/\s*×$/, "") === norm(value)));
+    if (skills && token()) return true;
+    const editable = el.matches("input") && !el.readOnly;
+    if (editable && el.value) return false;
+    el.focus();
+    if (!list(el, group)) el.click();
+    if (editable) write(el, value);
+    let match;
+    await waitFor(() => {
+      const menu = list(el, group);
+      if (!menu) return false;
+      const options = [...menu.querySelectorAll('[role="option"],[data-automation-id="promptOption"]')]
+        .filter(o => visible(o) && !o.closest('[aria-disabled="true"],:disabled') && norm(o.innerText) === norm(value));
+      match = options.length === 1 ? options[0] : null;
+      return match;
+    });
+    if (match && !match.closest('a,button[type="submit"]') && !(match.form && match.type === "submit")) match.click();
+    else if (skills && editable && !list(el,group) && !el.hasAttribute("aria-autocomplete") && !el.matches('[role="combobox"]')) {
+      for (const type of ["keydown","keyup"]) el.dispatchEvent(new KeyboardEvent(type,{ key:"Enter",code:"Enter",bubbles:true,cancelable:true }));
+    } else {
+      if (editable && el.value === value) write(el, "");
+      el.blur();
+      return false;
+    }
+    await sleep(140);
+    const accepted = await waitFor(() => skills ? token() :
+      el.isConnected && !list(el, group) && el.getAttribute("aria-invalid") !== "true" &&
+      [el.value,el.innerText,el.getAttribute("aria-valuetext")].some(s => norm(s) === norm(value)));
+    if (!accepted && editable && el.value === value) write(el, "");
+    if (accepted && skills) report.skills++;
+    return accepted;
+  }
+  for (const { index, value, type, label } of answers) {
+    if (!Number.isInteger(index)) continue;
+    const el = document.querySelector('[data-cv-autofill-idx="' + index + '"]');
+    let ok = false;
+    try {
+      if (!el || el.disabled || !visible(el)) throw Error();
+      if (type === "skills" || type === "combobox") {
+        ok = true;
+        for (const item of [].concat(value)) {
+          if (!el.isConnected || !await choose(el,item,type === "skills")) ok = false;
+        }
+      } else {
+        const select = el.matches("select");
+        if (!select && el.value.trim()) throw Error();
+        const enabled = select && [...el.options].filter(o => !o.matches(":disabled") && o.value);
+        let options = select && enabled.filter(o => norm(o.text) === norm(value));
+        if (select && !options.length) options = enabled.filter(o => o.value === value);
+        if (select && options.length !== 1) throw Error();
+        const expected = select ? options[0].value : String(value);
+        write(el,expected);
+        el.dispatchEvent(new Event("change",{bubbles:true}));
+        el.dispatchEvent(new Event("blur",{bubbles:true}));
+        await sleep(140);
+        ok = el.isConnected && el.value === expected && el.validity.valid && el.getAttribute("aria-invalid") !== "true";
+      }
+    } catch { ok = false; }
+    if (ok) report.filled++;
+    else report.failed.push(label || "field " + (index + 1));
+  }
+  return report;
 }
 
 function scrapeJobContextInPage() {
@@ -983,3 +1059,11 @@ document.getElementById("discoverDesk").onclick = async function () {
   } catch (e) { output.textContent = e.message; }
   finally { this.disabled = false; }
 };
+
+chrome.storage.local.get(["releaseCheck","weeklyUpdates"]).then(({releaseCheck,weeklyUpdates = true}) => {
+  if (!weeklyUpdates || !releaseCheck?.available || releaseCheck.build !== chrome.runtime.getManifest().version) return;
+  const notice = document.getElementById("upgradeNotice");
+  notice.hidden = false;
+  notice.textContent = "Update to B " + releaseCheck.version + "? Review update";
+  notice.onclick = () => chrome.tabs.create({url:chrome.runtime.getURL("options/options.html#updates")});
+});

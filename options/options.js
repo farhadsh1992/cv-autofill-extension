@@ -1632,17 +1632,8 @@ function renderResourceList(resources) {
 const exportBackupBtn = document.getElementById("exportBackupBtn");
 const backupStatusEl = document.getElementById("backupStatus");
 
-function textToDataUrl(text, mimeType) {
-  const bytes = new TextEncoder().encode(text);
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-  }
-  return `data:${mimeType};base64,${btoa(binary)}`;
-}
-
 const BACKUP_KEYS = [
+  "weeklyUpdates", "careerKey", "grounded", "localModel", "previousCv",
   "providers",
   "activeProvider",
   "taskProviders",
@@ -1697,8 +1688,11 @@ exportBackupBtn.addEventListener("click", async () => {
     flash(backupStatusEl, "Exporting...");
     const data = await chrome.storage.local.get(BACKUP_KEYS);
     const bundle = { exportedAt: new Date().toISOString(), ...data };
-    const url = textToDataUrl(JSON.stringify(bundle, null, 2), "application/json");
-    await chrome.downloads.download({ url, filename: "cv-autofill-backup.json", saveAs: true });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], {type:"application/json"}));
+    link.download = "cv-autofill-backup.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     flash(backupStatusEl, "Exported.");
   } catch (err) {
     flash(backupStatusEl, err.message, true);
@@ -1712,6 +1706,7 @@ importBackupInput.addEventListener("change", async () => {
     flash(backupStatusEl, "Reading backup file...");
     const text = await fileToText(file);
     const bundle = JSON.parse(text);
+    if (!bundle || typeof bundle !== "object" || Array.isArray(bundle)) throw Error("Expected a JSON backup.");
     const { exportedAt, ...data } = bundle;
     const toRestore = {};
     for (const key of BACKUP_KEYS) {
@@ -1720,6 +1715,7 @@ importBackupInput.addEventListener("change", async () => {
     if (!Object.keys(toRestore).length) {
       throw new Error("That file doesn't look like a backup from this extension.");
     }
+    if (!confirm("Restore " + Object.keys(toRestore).length + " entries? Matching settings and saved records will be replaced. Only use a trusted backup.")) return;
     await chrome.storage.local.set(toRestore);
     flash(backupStatusEl, "Restored — reloading...");
     setTimeout(() => location.reload(), 600);
@@ -2490,3 +2486,39 @@ for (const btn of document.querySelectorAll(".copyCmdBtn")) {
     }, 1500);
   });
 }
+
+(() => {
+  const get = id => document.getElementById(id);
+  const build = chrome.runtime.getManifest().version;
+  get("buildVersion").textContent = "B " + build;
+  function show(info) {
+    const available = info?.build === build && info.available && /^\d+\.\d+\.\d+$/.test(info.version);
+    get("installRelease").hidden = get("viewRelease").hidden = !available;
+    if (available) {
+      get("installRelease").href = "cvautofill-update://install/" + info.version;
+      get("viewRelease").href = "https://github.com/farhadsh1992/cv-autofill-extension/releases/tag/v" + info.version;
+    }
+    get("releaseStatus").textContent = info?.build !== build ? "No check yet for this build." :
+      (available ? "B " + info.version + " is available." : "Up to date.") + " Checked " + new Date(info.checked).toLocaleString();
+  }
+  chrome.storage.local.get(["weeklyUpdates","releaseCheck"]).then(({weeklyUpdates = true,releaseCheck}) => {
+    get("weeklyUpdates").checked = weeklyUpdates;
+    show(releaseCheck);
+  });
+  get("weeklyUpdates").onchange = e => chrome.storage.local.set({weeklyUpdates:e.target.checked});
+  get("checkRelease").onclick = async function () {
+    this.disabled = true;
+    get("releaseStatus").textContent = "Checking GitHub…";
+    try {
+      const result = await chrome.runtime.sendMessage({type:"CHECK_RELEASE"});
+      if (result.error) throw Error(result.error);
+      show(result);
+    } catch (error) {
+      get("releaseStatus").textContent = error.message;
+    } finally { this.disabled = false; }
+  };
+  chrome.storage.onChanged.addListener(changes => {
+    if (changes.releaseCheck) show(changes.releaseCheck.newValue);
+  });
+  if (location.hash === "#updates") { switchTab("info"); get("updates").scrollIntoView(); }
+})();

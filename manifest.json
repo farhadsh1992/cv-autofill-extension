@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Farhad's CV AutoFill",
-  "version": "0.2.1",
+  "version": "2.0.10",
   "description": "Upload your CV once and auto-fill job application forms using AI. Supported jobs can be submitted after individual approval in T-802.",
   "permissions": ["alarms", "storage", "activeTab", "scripting", "downloads", "downloads.open", "identity", "nativeMessaging", "contextMenus"],
   "host_permissions": [
+    "https://api.github.com/*",
     "http://127.0.0.1/*",
     "https://api.openai.com/*",
     "https://api.anthropic.com/*",
