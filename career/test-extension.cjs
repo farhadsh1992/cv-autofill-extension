@@ -6,7 +6,7 @@ const storage = {careerKey:"fixture", grounded:true};
 const ctx = vm.createContext({
   chrome:{
     storage:{local:{get:async()=>storage},onChanged:event},
-    runtime:{onMessage:event,onInstalled:event},
+    runtime:{getManifest:()=>({version:"2.0.10"}),onMessage:event,onInstalled:event},
     windows:{onRemoved:event},action:{setPopup(){},onClicked:event}
   },
   console, URL,TextEncoder,TextDecoder, setTimeout, clearTimeout,
@@ -22,7 +22,7 @@ const load = name => vm.runInContext(fs.readFileSync(name,"utf8"),ctx,{filename:
 ctx.importScripts = (...files) => files.forEach(load);
 load("background.js");
 (async()=>{
-  for (const id of ["apple","ollama","claudeSecond","openaiCode","claudeCode"]) {
+  for (const id of ["museCli","apple","ollama","claudeSecond","openaiCode","claudeCode"]) {
     const response = await ctx.callAI([{type:"text",text:"test"}],id);
     assert.equal(response.selected,id);
   }

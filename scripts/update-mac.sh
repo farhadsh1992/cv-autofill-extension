@@ -1,17 +1,30 @@
 #!/bin/bash
+# Download a published GitHub release, check its SHA-256 and install it for
+# Orion, Ishtar and Safari. Needs no local checkout.
 set -euo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 here=$(cd "$(dirname "$0")" && pwd)
-cd "$(cat "$here/checkout")"
-[[ $1 =~ ^[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}$ ]] || exit 1
-[[ $(git branch --show-current) == main && -z $(git status --porcelain) ]] || { echo "Save local changes and switch to main first."; exit 1; }
-url=https://github.com/farhadsh1992/cv-autofill-extension.git
-git fetch --no-tags "$url" "refs/tags/v$1"
-target=$(git rev-parse 'FETCH_HEAD^{commit}')
-git fetch --no-tags "$url" refs/heads/main
-main=$(git rev-parse FETCH_HEAD)
-git merge-base --is-ancestor "$target" "$main"
-git merge-base --is-ancestor HEAD "$target"
-[[ $(git show "$target:manifest.json" | plutil -extract version raw -) == "$1" ]] || exit 1
-git merge --ff-only "$target"
-bash "$here/install-safari.sh"
+version=${1:-}
+[[ $version =~ ^[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}$ ]] || { echo "Invalid version"; exit 1; }
+repo=farhadsh1992/cv-autofill-extension
+asset="cv-autofill-$version.zip"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+curl -fsSL --proto =https --max-time 60 -H "Accept: application/vnd.github+json" \
+  "https://api.github.com/repos/$repo/releases/tags/v$version" -o "$work/release.json"
+[[ $(plutil -extract draft raw -o - "$work/release.json") == false ]] || { echo "Release v$version is not published"; exit 1; }
+digest=""
+count=$(plutil -extract assets raw -o - "$work/release.json")
+for ((i = 0; i < count; i++)); do
+  if [[ $(plutil -extract "assets.$i.name" raw -o - "$work/release.json") == "$asset" ]]; then
+    digest=$(plutil -extract "assets.$i.digest" raw -o - "$work/release.json")
+  fi
+done
+[[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Release v$version has no checksummed $asset"; exit 1; }
+curl -fsSL --proto =https --max-time 300 --max-filesize 52428800 \
+  "https://github.com/$repo/releases/download/v$version/$asset" -o "$work/$asset"
+[[ $(shasum -a 256 "$work/$asset" | awk '{print $1}') == "${digest#sha256:}" ]] || { echo "Checksum mismatch for $asset"; exit 1; }
+mkdir "$work/ext"
+ditto -x -k "$work/$asset" "$work/ext"
+[[ $(plutil -extract version raw "$work/ext/manifest.json") == "$version" ]] || { echo "Release contents are not B $version"; exit 1; }
+bash "$here/install-extension.sh" "$work/ext"

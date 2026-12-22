@@ -10,7 +10,7 @@ final class Updater: NSObject, NSApplicationDelegate {
         let version = String(url.path.dropFirst())
         let alert = NSAlert()
         alert.messageText = "Install CV AutoFill B \(version)?"
-        alert.informativeText = "Download release v\(version) from github.com/farhadsh1992/cv-autofill-extension, fast-forward the local main branch used by Orion, and sign and replace the Safari app."
+        alert.informativeText = "Download release v\(version) from github.com/farhadsh1992/cv-autofill-extension, check its SHA-256, replace the installed copy used by Orion and Ishtar, and sign and replace the Safari app."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Install")
         NSApp.activate(ignoringOtherApps: true)
@@ -27,7 +27,7 @@ final class Updater: NSObject, NSApplicationDelegate {
             let output = log.fileHandleForReading.readDataToEndOfFile()
             task.waitUntilExit()
             result.messageText = task.terminationStatus == 0 ? "Installed B \(version)" : "Update incomplete"
-            result.informativeText = task.terminationStatus == 0 ? "Restart Safari and reload the extension in Orion." : String(decoding: output.suffix(600), as: UTF8.self)
+            result.informativeText = task.terminationStatus == 0 ? "Restart Safari and Ishtar, and reload the extension in Orion." : String(decoding: output.suffix(600), as: UTF8.self)
         } catch { result.messageText = error.localizedDescription }
         result.runModal()
         NSApp.terminate(nil)

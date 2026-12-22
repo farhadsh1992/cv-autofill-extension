@@ -1,5 +1,6 @@
 """Private career index and paired desktop API."""
 
+import shutil
 import os, json, sqlite3, re, secrets, subprocess, sys, tempfile, hashlib, threading
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -201,6 +202,50 @@ def profile(c):
     )
 
 
+def muse_reply(prompt, env):
+    executable = shutil.which("muse-cli", path=env.get("PATH"))
+    if not executable:
+        raise ValueError("Muse CLI missing. Install muse-cli via uv and sign in first.")
+    # Use the CLI's isolated Python entry point so CV text never appears in ps.
+    python = Path(executable).resolve().with_name("python")
+    if not python.is_file():
+        raise ValueError("Muse requires an isolated uv installation of muse-cli.")
+    runner = (
+        "import sys; from muse_cli.cli import main; "
+        "sys.argv[0]='muse-cli'; "
+        "sys.argv.extend(['--',sys.stdin.read()] if sys.argv[1]=='send' else []); "
+        "sys.exit(main())"
+    )
+
+    def run(*args, text="", timeout=30):
+        try:
+            result = subprocess.run(
+                [str(python), "-I", "-c", runner, *args], input=text, env=env,
+                cwd=tmp, text=True, capture_output=True, timeout=timeout, check=True,
+            )
+            data = json.loads(result.stdout)
+        except subprocess.TimeoutExpired:
+            raise ValueError("Muse timed out. Check the side chat before retrying.") from None
+        except (OSError, subprocess.CalledProcessError, ValueError):
+            raise ValueError("Muse CLI failed. Check muse-cli status and sign-in.") from None
+        if not isinstance(data, dict):
+            raise ValueError("Unexpected Muse response.")
+        return data
+
+    with tempfile.TemporaryDirectory() as tmp:
+        chat = run("session-start", "--title", "CV AutoFill")
+        thread = chat.get("session_id") or chat.get("id")
+        if not isinstance(thread, str) or not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,160}", thread):
+            raise ValueError("Muse could not create a separate chat.")
+        data = run("send", "--thread", thread, "--wait", "180", timeout=200,
+                   text="Return JSON only. Do not use tools or take external actions.\n" + prompt)
+        reply = data.get("reply")
+        answer = reply.get("text") if isinstance(reply, dict) else None
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("No Muse reply. Check the side chat before retrying.")
+        return answer
+
+
 def generate(provider, prompt, model="default"):
     cfg = settings()
     if provider == "ollama":
@@ -221,6 +266,8 @@ def generate(provider, prompt, model="default"):
         for k in ("HOME", "PATH", "USER", "TMPDIR", "LANG")
         if k in os.environ
     }
+    if provider == "museCli":
+        return muse_reply(prompt, env)
     if provider == "apple":
         cmd = [str(ROOT / "apple")]
     elif provider in ("claudeCode", "claudeSecond"):

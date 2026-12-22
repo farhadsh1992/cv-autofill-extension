@@ -207,6 +207,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelAutofill" disabled></select>
         </div>
@@ -225,6 +226,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelTailorCv" disabled></select>
         </div>
@@ -243,6 +245,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelCoverLetter" disabled></select>
         </div>
@@ -261,6 +264,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelExtractEvent" disabled></select>
         </div>
@@ -279,6 +283,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelJobSearch" disabled></select>
         </div>
@@ -297,6 +302,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelAnswerQuestions" disabled></select>
         </div>
@@ -315,6 +321,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelOptimizeCode" disabled></select>
         </div>
@@ -333,6 +340,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelLatexCv" disabled></select>
         </div>
@@ -351,6 +359,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelJobMatchScore" disabled></select>
         </div>
@@ -406,14 +415,12 @@
 
       <section>
         <h2>AI provider</h2>
-        <p class="muted">
-          None of these offer a public "log in with your account" flow for
-          third-party extensions like this one — their consumer chat subscriptions
-          are separate from their developer APIs. An API key (billed per call) is
-          the supported way to connect. Add a key for as many providers as you
-          want below — they're all kept ready to use — then pick which one is
-          active right now.
-        </p>
+        <p class="muted">For API providers, enter the corresponding developer key below.
+          Terminal providers use their own sign-in.</p>
+        <p class="muted"><strong>Muse.ai CLI</strong> requires a paired Career Desk
+          and the third-party muse-cli installed via uv and signed in on this Mac.
+          Text only. Each request creates a saved Muse side chat that may contain
+          your CV and page content. Use a Muse account with tools disabled.</p>
         <label class="muted" for="activeProvider" style="display: block; margin-bottom: 4px">Currently using</label>
         <select id="activeProvider">
           <option value="openai">OpenAI</option>
@@ -426,6 +433,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
           <option value="openaiCode">ChatGPT · Codex CLI</option>
+          <option value="museCli">Muse.ai CLI · cloud chat</option>
         </select>
         <p class="muted" style="margin-top: 6px">
           Kimi and DeepSeek don't support reading uploaded PDF files directly —
@@ -624,6 +632,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
             <option value="openaiCode">ChatGPT · Codex CLI</option>
+            <option value="museCli">Muse.ai CLI · cloud chat</option>
           </select>
           <select id="taskModelAsk" disabled></select>
         </div>
@@ -916,6 +925,7 @@
             <option value="apple">Apple Intelligence</option>
             <option value="ollama">Ollama · local</option>
           <option value="openaiCode">ChatGPT · Codex CLI</option>
+          <option value="museCli">Muse.ai CLI · cloud chat</option>
         </select>
 
         <label class="muted" for="jobsFileName" style="display: block; margin-top: 10px">File name (used for .docx, .xlsx, and .json)</label>

@@ -1012,6 +1012,7 @@ saveBtn.addEventListener("click", async () => {
     providers[id] = { apiKey, model: resolveModelValue(fields.modelSelect, fields.modelCustomInput) };
   }
   providers.claudeCode = { model: claudeCodeModelSelect.value };
+  providers.museCli = { model: "default" };
   providers.openaiCode = { model: openaiCodeModelSelect.value };
 
   // Merge onto whatever's already stored (rather than replacing wholesale) so

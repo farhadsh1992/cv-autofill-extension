@@ -25,6 +25,7 @@ const DEFAULT_MODELS = {
   gemini: "gemini-3.5-flash",
   deepseek: "deepseek-v4-flash",
   claudeCode: "default",
+  museCli: "default",
   openaiCode: "default",
 };
 
@@ -36,6 +37,7 @@ const PROVIDER_LABELS = {
   gemini: "Gemini (Google)",
   deepseek: "DeepSeek",
   claudeCode: "Claude Code (Terminal)",
+  museCli: "Muse.ai CLI",
   openaiCode: "OpenAI Codex (Terminal)",
 };
 
@@ -296,7 +298,7 @@ async function getSettings(providerOverride, modelOverride) {
 
   // Terminal providers authenticate via the Mac app's native bridge (your
   // logged-in claude/codex CLI account), not a stored API key.
-  if (NATIVE_BRIDGE_PROVIDERS[provider] || ["apple","ollama","claudeSecond"].includes(provider)) {
+  if (NATIVE_BRIDGE_PROVIDERS[provider] || ["apple","ollama","claudeSecond","museCli"].includes(provider)) {
     return { provider, apiKey: null, model };
   }
 
@@ -352,6 +354,7 @@ async function callAI(parts, providerOverride, modelOverride, options = {}) {
         return await callOpenAI(apiKey, model, parts, webSearch);
       case "ollama":
       case "apple":
+      case "museCli":
       case "claudeSecond":
       case "claudeCode":
       case "openaiCode":

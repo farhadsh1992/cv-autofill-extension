@@ -6,8 +6,7 @@ trap 'rm -rf "$work"' EXIT
 bundle="$work/CV AutoFill Updater.app"
 mkdir -p "$bundle/Contents/"{MacOS,Resources}
 swiftc scripts/Updater.swift -o "$bundle/Contents/MacOS/Updater"
-cp scripts/{install-safari,update-mac}.sh "$bundle/Contents/Resources/"
-pwd -P > "$bundle/Contents/Resources/checkout"
+cp scripts/{install-extension,install-safari,update-mac}.sh "$bundle/Contents/Resources/"
 cat > "$bundle/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -22,6 +21,7 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 codesign --force --sign - "$bundle"
+rm -rf "$app"
 ditto "$bundle" "$app"
 codesign --verify --strict "$app"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"

@@ -47,3 +47,4 @@ const MODEL_CATALOG = {
 MODEL_CATALOG.claudeSecond = MODEL_CATALOG.claudeCode;
 MODEL_CATALOG.ollama = [{value:"default",label:"Selected local model"}];
 MODEL_CATALOG.apple = [{value:"default",label:"On-device model"}];
+MODEL_CATALOG.museCli = [{value:"default",label:"Muse agent default"}];
